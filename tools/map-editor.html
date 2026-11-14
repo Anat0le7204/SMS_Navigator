@@ -96,8 +96,26 @@
     font-size: 12px; text-transform: uppercase; letter-spacing: .08em;
     color: var(--text2); padding: 10px 12px 6px;
   }
-  #propPanel, #valPanel { overflow: auto; padding: 0 12px 12px; }
-  #valPanel { border-top: 1px solid var(--border); max-height: 42%; }
+  #panelTabs { display: flex; gap: 2px; padding: 8px 12px 0; }
+  #panelTabs button {
+    flex: 1; border-radius: 6px 6px 0 0; border-bottom: none; padding: 5px 6px;
+    font-size: 12px; background: var(--panel2); color: var(--text2);
+  }
+  #panelTabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .ptab { display: none; overflow: auto; padding: 10px 12px 12px; flex: 1; min-height: 0; }
+  .ptab.on { display: block; }
+  /* 操作记录 */
+  .hist-item {
+    display: flex; align-items: center; gap: 6px; padding: 3px 6px; margin: 2px 0;
+    border-radius: 5px; background: var(--panel2); font-size: 12px;
+  }
+  .hist-item.cur { outline: 1px solid var(--accent); }
+  .hist-item.undone { opacity: .45; }
+  .hist-no { color: var(--text2); width: 32px; flex: none; }
+  .hist-desc { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hist-time { color: var(--text2); font-size: 11px; flex: none; }
+  .hist-item button { padding: 1px 8px; font-size: 11px; flex: none; }
+  .hist-init { margin: 4px 0 8px; }
   .field { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
   .field > span { width: 84px; flex: none; color: var(--text2); text-align: right; font-size: 12px; }
   .field input, .field select { flex: 1; min-width: 0; }
@@ -176,6 +194,21 @@
   }
   #modal h2 { font-size: 15px; margin-bottom: 10px; }
   #modal .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+  #modal.wide { width: 760px; }
+  /* 差异对比 */
+  .diff-sum { color: var(--text2); font-size: 12px; margin: 2px 0 8px; }
+  .diff-sec { margin: 12px 0 4px; font-size: 13px; font-weight: 600; }
+  .diff-row {
+    padding: 3px 8px; margin: 2px 0; border-radius: 5px; font-size: 12px;
+    border-left: 3px solid transparent; word-break: break-all;
+  }
+  .diff-row.add { background: rgba(86,211,100,.10); border-left-color: var(--ok); }
+  .diff-row.del { background: rgba(248,81,73,.10); border-left-color: var(--err); }
+  .diff-row.mod { background: rgba(227,179,65,.10); border-left-color: var(--warn); }
+  .diff-row.loc { cursor: pointer; }
+  .diff-row.loc:hover { filter: brightness(1.3); }
+  .diff-more { color: var(--text2); font-size: 11px; padding: 2px 8px; }
+  #diffPickRow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
 </style>
 </head>
 <body>
@@ -185,6 +218,7 @@
     <button id="btnImport" class="primary">导入数据</button>
     <button id="btnExport">导出数据</button>
     <button id="btnValidate">校验</button>
+    <button id="btnDiff" title="对比未保存与已保存的数据，或对比两个文件">差异对比</button>
     <span class="sep"></span>
   </div>
   <div class="grp">
@@ -257,10 +291,14 @@
   </div>
   <aside id="panel">
     <button id="panelClose" title="关闭面板" aria-label="关闭面板">×</button>
-    <h3>属性</h3>
-    <div id="propPanel"><div class="empty">未选中实体。单击选择，按住 Shift 键可多选节点。</div></div>
-    <h3>校验报告</h3>
-    <div id="valPanel"><div class="empty">尚未校验。点击工具栏「校验」生成报告。</div></div>
+    <div id="panelTabs">
+      <button data-tab="prop" class="on">属性</button>
+      <button data-tab="hist">操作记录</button>
+      <button data-tab="val">校验报告</button>
+    </div>
+    <div id="propPanel" class="ptab on"><div class="empty">未选中实体。单击选择，按住 Shift 键可多选节点。</div></div>
+    <div id="histPanel" class="ptab"><div class="empty">暂无操作记录。每次编辑都会记录在这里，可点击「回溯」回到任意一步。</div></div>
+    <div id="valPanel" class="ptab"><div class="empty">尚未校验。点击工具栏「校验」生成报告。</div></div>
   </aside>
 </div>
 
@@ -275,6 +313,8 @@
 </div>
 
 <input type="file" id="fileInput" accept=".json,application/json" hidden>
+<input type="file" id="diffFileA" accept=".json,application/json" hidden>
+<input type="file" id="diffFileB" accept=".json,application/json" hidden>
 
 <div id="modalMask">
   <div id="modal">
@@ -375,6 +415,8 @@ const links = {
   namePolys: new Map()    // floorId|name -> [{ fi, pi }]
 };
 const history = { stack: [], pos: -1, cap: 100 };
+// 已保存快照（导入时 / 导出后建立），用于「未保存 vs 已保存」差异对比
+const diffState = { baseline: null, baselineAtImport: true, fileA: null, fileB: null, nameA: '', nameB: '' };
 
 // ============================== DOM ==============================
 const $ = id => document.getElementById(id);
@@ -417,12 +459,13 @@ function pushCmd(desc, patches) {
   if (!patches || !patches.length) return;
   applyPatches(patches, true);
   history.stack.length = history.pos + 1;
-  history.stack.push({ desc, patches });
+  history.stack.push({ desc, patches, at: Date.now() });
   if (history.stack.length > history.cap) history.stack.shift();
   history.pos = history.stack.length - 1;
   state.dirty = true;
   $('stDirty').innerHTML = '<span class="dirtyDot">● 有未导出的修改</span>';
   updateUndoBtns();
+  renderHistPanel();
 }
 function undo() {
   if (history.pos < 0) return;
@@ -452,6 +495,7 @@ function afterHistory() {
     renderRail();
   }
   renderPropPanel();
+  renderHistPanel();
   render();
 }
 function selExists(sel) {
@@ -468,6 +512,70 @@ function selExists(sel) {
 function updateUndoBtns() {
   $('btnUndo').disabled = history.pos < 0;
   $('btnRedo').disabled = history.pos >= history.stack.length - 1;
+}
+
+// ============================== 步骤记录（含回溯） ==============================
+// 回溯到第 i 步：回到「该步骤执行后」的状态，并删除其后的修改（含可重做部分）。
+// 一致性由补丁机制保证：逐步反向应用后续补丁后截断历史即可。
+function jumpToStep(i) {
+  if (!state.data) return;
+  const target = Math.max(-1, Math.min(i, history.stack.length - 1));
+  const dropped = history.stack.length - 1 - target;
+  if (target === history.pos && dropped === 0) return;
+  const targetDesc = target < 0 ? '导入时状态（未做任何修改）' : history.stack[target].desc;
+  const doJump = () => {
+    while (history.pos > target) {
+      applyPatches(history.stack[history.pos].patches, false);
+      history.pos--;
+    }
+    while (history.pos < target) {
+      history.pos++;
+      applyPatches(history.stack[history.pos].patches, true);
+    }
+    // 删除后续修改：target 之后的记录全部丢弃（用户明确要求不可保留重做）
+    history.stack.length = target + 1;
+    afterHistory();
+    // 回到导入状态且快照仍来自导入 → 视为与已保存一致
+    state.dirty = !(target === -1 && diffState.baselineAtImport);
+    $('stDirty').innerHTML = state.dirty ? '<span class="dirtyDot">● 有未导出的修改</span>' : '';
+  };
+  if (dropped > 0) {
+    showModal('回溯' + (target < 0 ? '到初始状态' : '到步骤 ' + (target + 1)),
+      '<p>将回到<b>' + esc(targetDesc) + '</b>执行后的状态。</p>' +
+      '<p>其后的 <b>' + dropped + '</b> 条修改将被<b>永久删除</b>（无法重做）。继续吗？</p>',
+      [{ label: '取消' }, { label: '回溯并删除', cls: 'danger', fn: doJump }]);
+  } else doJump();
+}
+
+function fmtHistTime(ts) {
+  const d = new Date(ts);
+  const p = n => (n < 10 ? '0' : '') + n;
+  return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+}
+
+function renderHistPanel() {
+  const el = $('histPanel');
+  if (!el) return;
+  if (!state.data || !history.stack.length) {
+    el.innerHTML = '<div class="empty">暂无操作记录。每次编辑都会记录在这里，可点击「回溯」回到任意一步。</div>';
+    return;
+  }
+  let html = '<div class="hist-init"><button id="btnJumpInit" title="撤销全部修改，回到导入时的状态">回到初始状态（导入时）</button>' +
+    '<span class="hint" style="display:block">「回溯」会回到该步骤执行后的状态，并删除其后的修改。</span></div>';
+  for (let i = history.stack.length - 1; i >= 0; i--) {
+    const h = history.stack[i];
+    const cls = i === history.pos ? ' cur' : (i > history.pos ? ' undone' : '');
+    html += '<div class="hist-item' + cls + '" data-i="' + i + '">' +
+      '<span class="hist-no">#' + (i + 1) + '</span>' +
+      '<span class="hist-desc" title="' + esc(h.desc) + '">' + esc(h.desc) + '</span>' +
+      '<span class="hist-time">' + (h.at ? fmtHistTime(h.at) : '') + '</span>' +
+      '<button data-jump="' + i + '" title="回到该步骤并删除其后的修改">回溯</button></div>';
+  }
+  el.innerHTML = html;
+  $('btnJumpInit').onclick = () => jumpToStep(-1);
+  el.querySelectorAll('[data-jump]').forEach(b => {
+    b.onclick = e => { e.stopPropagation(); jumpToStep(Number(b.dataset.jump)); };
+  });
 }
 
 // ============================== 链接映射（影子实体） ==============================
@@ -532,6 +640,7 @@ function precheck(obj) {
 
 function importData(obj) {
   state.data = obj;
+  diffState.baseline = cloneData(obj);   // 导入即建立「已保存」快照
   const idMap = new Map(obj.floors.map((f, i) => [f.id, i]));
   state.floorId = idMap.has('L1') ? 'L1' : obj.floors[0].id;
   state.sel = null; state.multi = null; state.addEdgeFrom = null; state.drawPts = null;
@@ -539,6 +648,7 @@ function importData(obj) {
   state.dirty = false;
   rebuildLinks();
   updateUndoBtns();
+  renderHistPanel();
   $('stDirty').innerHTML = '';
   $('emptyHint').style.display = 'none';
   renderRail();
@@ -569,7 +679,7 @@ function exportJSON() {
     edges: d.edges.map(e => e.slice()),
     pois: d.pois.map(p => ({ id: p.id, n: p.n, f: p.f, x: p.x, y: p.y, t: p.t, b: p.b, i: p.i }))
   };
-  return JSON.stringify(out, null, 4);
+  return jsonfmtDumps(out) + '\n';
 }
 
 function download(filename, text) {
@@ -579,6 +689,388 @@ function download(filename, text) {
   a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+function cloneData(o) {
+  return (typeof structuredClone === 'function') ? structuredClone(o) : JSON.parse(JSON.stringify(o));
+}
+
+// 与 scripts/jsonfmt.py 一致的可读 JSON 输出（2 空格缩进、短容器单行、长数字数组折行）
+function jsonfmtDumps(obj, maxWidth, indent) {
+  maxWidth = maxWidth || 110; indent = indent || 2;
+  const isScalar = v => v === null || typeof v !== 'object';
+  const scalar = v => JSON.stringify(v);
+  const inline = v => {
+    if (isScalar(v)) return scalar(v);
+    if (Array.isArray(v)) {
+      if (!v.length) return '[]';
+      return '[' + v.map(inline).join(', ') + ']';
+    }
+    const ks = Object.keys(v);
+    if (!ks.length) return '{}';
+    return '{' + ks.map(k => scalar(k) + ': ' + inline(v[k])).join(', ') + '}';
+  };
+  const render = (v, level, prefixLen) => {
+    if (isScalar(v)) return scalar(v);
+    const one = inline(v);
+    const empty = Array.isArray(v) ? v.length === 0 : Object.keys(v).length === 0;
+    if (empty || prefixLen + one.length <= maxWidth) return one;
+    const pad = ' '.repeat(level * indent);
+    const padIn = ' '.repeat((level + 1) * indent);
+    if (!Array.isArray(v)) {
+      const lines = Object.keys(v).map(k => {
+        const head = padIn + scalar(k) + ': ';
+        return head + render(v[k], level + 1, head.length);
+      });
+      return '{\n' + lines.join(',\n') + '\n' + pad + '}';
+    }
+    if (v.every(isScalar)) {
+      const lines = []; let cur = '';
+      v.forEach(x => {
+        const piece = scalar(x);
+        const nxt = cur ? cur + ', ' + piece : piece;
+        if (cur && padIn.length + nxt.length > maxWidth) { lines.push(padIn + cur + ','); cur = piece; }
+        else cur = nxt;
+      });
+      if (cur) lines.push(padIn + cur);
+      return '[\n' + lines.join('\n') + '\n' + pad + ']';
+    }
+    const lines = v.map(x => padIn + render(x, level + 1, padIn.length));
+    return '[\n' + lines.join(',\n') + '\n' + pad + ']';
+  };
+  return render(obj, 0, 0);
+}
+
+// ============================== 差异对比 ==============================
+// 对比两个 map-data 结构：新增 / 删除 / 修改（含字段级明细）。
+// 节点/边/兴趣点无稳定 ID，用「精确匹配 → 语义键匹配 → 最近位置配对」多轮匹配，
+// 避免插入/删除导致下标偏移而产生大量假差异。
+function diffData(A, B) {
+  const R = { meta: [], floors: [], polys: [], labels: [], nodes: [], edges: [], pois: [] };
+  const fidOf = (d, n) => (d.floors[n[2]] ? d.floors[n[2]].id : '#' + n[2]);
+
+  // —— meta ——
+  ['name', 'source', 'unitPerMeter', 'mainComponent'].forEach(k => {
+    if (A.meta[k] !== B.meta[k]) R.meta.push({ k, a: A.meta[k], b: B.meta[k] });
+  });
+  if (String(A.meta.floorOrder) !== String(B.meta.floorOrder)) {
+    R.meta.push({ k: '楼层顺序', a: A.meta.floorOrder.join('、'), b: B.meta.floorOrder.join('、') });
+  }
+
+  // —— floors 按 id 配对 ——
+  const fA = new Map(A.floors.map(f => [f.id, f]));
+  const fB = new Map(B.floors.map(f => [f.id, f]));
+  const matchedFloors = [];
+  fB.forEach((f, id) => {
+    if (!fA.has(id)) {
+      R.floors.push({ status: 'add', desc: '楼层 ' + id + '（含 ' + f.polys.length + ' 个多边形、' + f.labels.length + ' 个标签）', fields: [] });
+    }
+  });
+  fA.forEach((f, id) => {
+    if (!fB.has(id)) {
+      R.floors.push({ status: 'del', desc: '楼层 ' + id + '（含 ' + f.polys.length + ' 个多边形、' + f.labels.length + ' 个标签）', fields: [] });
+      return;
+    }
+    const g = fB.get(id), fields = [];
+    ['name', 'note', 'level', 'kind'].forEach(k => { if (f[k] !== g[k]) fields.push({ k, a: f[k], b: g[k] }); });
+    if (String(f.bounds) !== String(g.bounds)) fields.push({ k: '边界', a: f.bounds.join(','), b: g.bounds.join(',') });
+    if (fields.length) R.floors.push({ status: 'mod', desc: '楼层 ' + id, fields });
+    matchedFloors.push([f, g]);
+  });
+
+  // —— 节点多轮匹配 ——
+  const mapA = new Array(A.nodes.length).fill(-1);
+  const mapB = new Array(B.nodes.length).fill(-1);
+  const usedB = new Set();
+  const nExact = (d, n) => fidOf(d, n) + '\u0001' + n[0] + '\u0001' + n[1] + '\u0001' + n[3] + '\u0001' + n[4] + '\u0001' + n[5];
+  // 第一轮：完全一致
+  {
+    const kb = new Map();
+    B.nodes.forEach((n, j) => {
+      const k = nExact(B, n);
+      if (!kb.has(k)) kb.set(k, []);
+      kb.get(k).push(j);
+    });
+    A.nodes.forEach((n, i) => {
+      const arr = kb.get(nExact(A, n));
+      if (arr && arr.length) {
+        const j = arr.shift();
+        mapA[i] = j; mapB[j] = i; usedB.add(j);
+      }
+    });
+  }
+  const nodeDesc = (d, n) => (n[4] || n[3] || '无名节点') + ' @' + fidOf(d, n) + ' (' + n[0].toFixed(0) + ',' + n[1].toFixed(0) + ')';
+  const pairNearest = (keyFn, onMod) => {
+    const kb = new Map();
+    B.nodes.forEach((n, j) => {
+      if (usedB.has(j)) return;
+      const k = keyFn(B, n);
+      if (!kb.has(k)) kb.set(k, []);
+      kb.get(k).push(j);
+    });
+    A.nodes.forEach((n, i) => {
+      if (mapA[i] >= 0) return;
+      const arr = kb.get(keyFn(A, n));
+      if (!arr || !arr.length) return;
+      let bi = 0, bd = Infinity;
+      arr.forEach((x, xi) => {
+        const m = B.nodes[x];
+        const dd = Math.hypot(m[0] - n[0], m[1] - n[1]);
+        if (dd < bd) { bd = dd; bi = xi; }
+      });
+      const j = arr.splice(bi, 1)[0];
+      mapA[i] = j; mapB[j] = i; usedB.add(j);
+      if (onMod) onMod(i, j);
+    });
+  };
+  // 第二轮：同身份（楼层+类型编码+名称+楼栋），仅位置/楼层变化
+  pairNearest(
+    (d, n) => fidOf(d, n) + '\u0001' + n[3] + '\u0001' + n[4] + '\u0001' + n[5],
+    (i, j) => {
+      const n = A.nodes[i], m = B.nodes[j], fields = [];
+      if (n[0] !== m[0] || n[1] !== m[1]) fields.push({ k: '坐标', a: n[0] + ',' + n[1], b: m[0] + ',' + m[1] });
+      if (n[2] !== m[2]) fields.push({ k: '楼层', a: fidOf(A, n), b: fidOf(B, m) });
+      R.nodes.push({ status: 'mod', desc: nodeDesc(B, m), fields, ref: { type: 'node', ni: j } });
+    }
+  );
+  // 第三轮：同楼层+类型+楼栋（含改名）
+  pairNearest(
+    (d, n) => fidOf(d, n) + '\u0001' + n[3] + '\u0001' + n[5],
+    (i, j) => {
+      const n = A.nodes[i], m = B.nodes[j], fields = [];
+      if (n[4] !== m[4]) fields.push({ k: '名称', a: n[4] || '（空）', b: m[4] || '（空）' });
+      if (n[0] !== m[0] || n[1] !== m[1]) fields.push({ k: '坐标', a: n[0] + ',' + n[1], b: m[0] + ',' + m[1] });
+      R.nodes.push({ status: 'mod', desc: nodeDesc(B, m), fields, ref: { type: 'node', ni: j } });
+    }
+  );
+  A.nodes.forEach((n, i) => {
+    if (mapA[i] < 0) R.nodes.push({ status: 'del', desc: nodeDesc(A, n), fields: [] });
+  });
+  B.nodes.forEach((n, j) => {
+    if (mapB[j] < 0) R.nodes.push({ status: 'add', desc: nodeDesc(B, n), fields: [], ref: { type: 'node', ni: j } });
+  });
+
+  // —— 边：按「匹配后端点 + 类型」配对，权重差异 = 修改 ——
+  const ekey = (j1, j2, k) => (Math.min(j1, j2) + '|' + Math.max(j1, j2) + '|' + k);
+  const edgeB = new Map();
+  B.edges.forEach((e, j) => {
+    const k = ekey(e[0], e[1], e[3]);
+    if (!edgeB.has(k)) edgeB.set(k, []);
+    edgeB.get(k).push(j);
+  });
+  const edgeUsed = new Set();
+  const edgeDesc = (d, e) => {
+    const a = d.nodes[e[0]], b = d.nodes[e[1]];
+    return kindName(e[3]) + '：' + (a ? nodeDesc(d, a) : '#' + e[0]) + ' ↔ ' + (b ? nodeDesc(d, b) : '#' + e[1]);
+  };
+  A.edges.forEach((e, i) => {
+    const j1 = mapA[e[0]], j2 = mapA[e[1]];
+    if (j1 < 0 || j2 < 0) {
+      R.edges.push({ status: 'del', desc: edgeDesc(A, e) + '（端点已删除）', fields: [] });
+      return;
+    }
+    const arr = edgeB.get(ekey(j1, j2, e[3]));
+    if (arr && arr.length) {
+      const j = arr.shift();
+      edgeUsed.add(j);
+      const eb = B.edges[j];
+      const fields = [];
+      if (e[2] !== eb[2]) fields.push({ k: '权重', a: e[2], b: eb[2] });
+      if (fields.length) R.edges.push({ status: 'mod', desc: edgeDesc(B, eb), fields, ref: { type: 'edge', ei: j } });
+    } else {
+      R.edges.push({ status: 'del', desc: edgeDesc(A, e), fields: [] });
+    }
+  });
+  B.edges.forEach((e, j) => {
+    if (!edgeUsed.has(j)) R.edges.push({ status: 'add', desc: edgeDesc(B, e), fields: [], ref: { type: 'edge', ei: j } });
+  });
+
+  // —— 兴趣点：id 优先，退化到 楼层+名称 ——
+  {
+    const key1 = p => (p.id ? 'id:' + p.id : 'k:' + p.f + '\u0001' + p.n + '\u0001' + p.t + '\u0001' + p.x + '\u0001' + p.y);
+    const key2 = p => 'k2:' + p.f + '\u0001' + p.n;
+    const pmap = new Map();
+    const used = new Set();
+    B.pois.forEach((p, j) => {
+      const k = key1(p);
+      if (!pmap.has(k)) pmap.set(k, []);
+      pmap.get(k).push(j);
+    });
+    const poiDesc = p => (p.n || '无名') + '（' + p.t + '）@' + p.f;
+    const matched = [];
+    A.pois.forEach((p, i) => {
+      const arr = pmap.get(key1(p));
+      if (arr && arr.length) { const j = arr.shift(); used.add(j); matched.push([i, j]); }
+      else matched.push([i, -1]);
+    });
+    const k2 = new Map();
+    B.pois.forEach((p, j) => {
+      if (used.has(j)) return;
+      const k = key2(p);
+      if (!k2.has(k)) k2.set(k, []);
+      k2.get(k).push(j);
+    });
+    matched.forEach(pair => {
+      if (pair[1] >= 0) return;
+      const p = A.pois[pair[0]];
+      const arr = k2.get(key2(p));
+      if (arr && arr.length) { const j = arr.shift(); used.add(j); pair[1] = j; }
+    });
+    matched.forEach(pair => {
+      const i = pair[0], j = pair[1], p = A.pois[i];
+      if (j < 0) { R.pois.push({ status: 'del', desc: poiDesc(p), fields: [] }); return; }
+      const q = B.pois[j], fields = [];
+      [['名称', 'n'], ['楼层', 'f'], ['横坐标', 'x'], ['纵坐标', 'y'], ['类型', 't'], ['楼栋', 'b'], ['关联节点', 'i']].forEach(pr => {
+        if (p[pr[1]] !== q[pr[1]]) fields.push({ k: pr[0], a: p[pr[1]], b: q[pr[1]] });
+      });
+      if (fields.length) R.pois.push({ status: 'mod', desc: poiDesc(q), fields, ref: { type: 'poi', pi: j } });
+    });
+    B.pois.forEach((p, j) => {
+      if (!used.has(j)) R.pois.push({ status: 'add', desc: poiDesc(p), fields: [], ref: { type: 'poi', pi: j } });
+    });
+  }
+
+  // —— 楼层内多边形 / 标签 ——
+  matchedFloors.forEach(pair => {
+    const fa = pair[0], fb = pair[1];
+    // 多边形
+    {
+      const full = po => po.t + '\u0001' + (po.n || '') + '\u0001' + po.p.join(',');
+      const key = po => po.t + '\u0001' + (po.n || '');
+      const used = new Set();
+      const pool = new Map();
+      fb.polys.forEach((po, j) => {
+        const k = full(po);
+        if (!pool.has(k)) pool.set(k, []);
+        pool.get(k).push(j);
+      });
+      const pending = [];
+      fa.polys.forEach(po => {
+        const arr = pool.get(full(po));
+        if (arr && arr.length) { used.add(arr.shift()); } else pending.push(po);
+      });
+      const cen = po => {
+        let sx = 0, sy = 0;
+        const cnt = po.p.length / 2 || 1;
+        for (let x = 0; x < po.p.length; x += 2) { sx += po.p[x]; sy += po.p[x + 1]; }
+        return [sx / cnt, sy / cnt];
+      };
+      const polyFields = (po, qb) => {
+        const fields = [];
+        if (po.t !== qb.t) fields.push({ k: '类型', a: polyTypeName(po.t), b: polyTypeName(qb.t) });
+        if ((po.n || '') !== (qb.n || '')) fields.push({ k: '名称', a: po.n || '（空）', b: qb.n || '（空）' });
+        if (po.p.length !== qb.p.length) fields.push({ k: '顶点数', a: po.p.length / 2, b: qb.p.length / 2 });
+        else if (po.p.some((v, x) => v !== qb.p[x])) {
+          let cnt = 0;
+          for (let x = 0; x < po.p.length; x += 2) {
+            if (po.p[x] !== qb.p[x] || po.p[x + 1] !== qb.p[x + 1]) cnt++;
+          }
+          fields.push({ k: '顶点坐标', a: cnt + ' 处变化', b: '' });
+        }
+        return fields;
+      };
+      const pairPoly = (keyFn, onMod) => {
+        const kb = new Map();
+        fb.polys.forEach((po, j) => {
+          if (used.has(j)) return;
+          const k = keyFn(po);
+          if (!kb.has(k)) kb.set(k, []);
+          kb.get(k).push(j);
+        });
+        for (let x = pending.length - 1; x >= 0; x--) {
+          const po = pending[x];
+          const arr = kb.get(keyFn(po));
+          if (!arr || !arr.length) continue;
+          let bi = 0, bd = Infinity;
+          const c1 = cen(po);
+          arr.forEach((y, yi) => {
+            const c2 = cen(fb.polys[y]);
+            const dd = Math.hypot(c2[0] - c1[0], c2[1] - c1[1]);
+            if (dd < bd) { bd = dd; bi = yi; }
+          });
+          const j = arr.splice(bi, 1)[0];
+          used.add(j);
+          pending.splice(x, 1);
+          onMod(po, j);
+        }
+      };
+      const pushPolyMod = (po, j) => {
+        const qb = fb.polys[j], fields = polyFields(po, qb);
+        if (fields.length) R.polys.push({ status: 'mod', desc: (qb.n || polyTypeName(qb.t)) + ' @' + fb.id, fields, ref: { type: 'poly', fi: B.floors.indexOf(fb), pi: j } });
+      };
+      // 第二轮：同类型+名称（形状/位置变化）
+      pairPoly(key, pushPolyMod);
+      // 第三轮：同类型 + 最近质心（覆盖改名场景）
+      pairPoly(po => po.t, pushPolyMod);
+      pending.forEach(po => {
+        R.polys.push({ status: 'del', desc: (po.n || polyTypeName(po.t)) + ' @' + fa.id, fields: [] });
+      });
+      fb.polys.forEach((po, j) => {
+        if (!used.has(j)) R.polys.push({ status: 'add', desc: (po.n || polyTypeName(po.t)) + ' @' + fb.id, fields: [], ref: { type: 'poly', fi: B.floors.indexOf(fb), pi: j } });
+      });
+    }
+    // 标签
+    {
+      const full = l => l.n + '\u0001' + l.c + '\u0001' + l.x + '\u0001' + l.y;
+      const key = l => l.n + '\u0001' + l.c;
+      const used = new Set();
+      const pool = new Map();
+      fb.labels.forEach((l, j) => {
+        const k = full(l);
+        if (!pool.has(k)) pool.set(k, []);
+        pool.get(k).push(j);
+      });
+      const pending = [];
+      fa.labels.forEach(l => {
+        const arr = pool.get(full(l));
+        if (arr && arr.length) { used.add(arr.shift()); } else pending.push(l);
+      });
+      const pairLabel = (keyFn, onMod) => {
+        const kb = new Map();
+        fb.labels.forEach((l, j) => {
+          if (used.has(j)) return;
+          const k = keyFn(l);
+          if (!kb.has(k)) kb.set(k, []);
+          kb.get(k).push(j);
+        });
+        for (let x = pending.length - 1; x >= 0; x--) {
+          const l = pending[x];
+          const arr = kb.get(keyFn(l));
+          if (!arr || !arr.length) continue;
+          let bi = 0, bd = Infinity;
+          arr.forEach((y, yi) => {
+            const m = fb.labels[y];
+            const dd = Math.hypot(m.x - l.x, m.y - l.y);
+            if (dd < bd) { bd = dd; bi = yi; }
+          });
+          const j = arr.splice(bi, 1)[0];
+          used.add(j);
+          pending.splice(x, 1);
+          onMod(l, j);
+        }
+      };
+      // 第二轮：同名称+类别（仅位置变化）
+      pairLabel(l => l.n + '\u0001' + l.c, (l, j) => {
+        const q = fb.labels[j], fields = [];
+        if (l.x !== q.x || l.y !== q.y) fields.push({ k: '坐标', a: l.x + ',' + l.y, b: q.x + ',' + q.y });
+        if (fields.length) R.labels.push({ status: 'mod', desc: '标签「' + q.n + '」@' + fb.id, fields, ref: { type: 'label', fi: B.floors.indexOf(fb), li: j } });
+      });
+      // 第三轮：同类别 + 最近位置（覆盖改名场景）
+      pairLabel(l => l.c, (l, j) => {
+        const q = fb.labels[j], fields = [];
+        if (l.n !== q.n) fields.push({ k: '名称', a: l.n || '（空）', b: q.n || '（空）' });
+        if (l.x !== q.x || l.y !== q.y) fields.push({ k: '坐标', a: l.x + ',' + l.y, b: q.x + ',' + q.y });
+        if (fields.length) R.labels.push({ status: 'mod', desc: '标签「' + q.n + '」@' + fb.id, fields, ref: { type: 'label', fi: B.floors.indexOf(fb), li: j } });
+      });
+      pending.forEach(l => {
+        R.labels.push({ status: 'del', desc: '标签「' + l.n + '」@' + fa.id, fields: [] });
+      });
+      fb.labels.forEach((l, j) => {
+        if (!used.has(j)) R.labels.push({ status: 'add', desc: '标签「' + l.n + '」@' + fb.id, fields: [], ref: { type: 'label', fi: B.floors.indexOf(fb), li: j } });
+      });
+    }
+  });
+  return R;
 }
 
 // ============================== 坐标变换 ==============================
@@ -2124,7 +2616,153 @@ function showModal(title, bodyHtml, btns) {
   });
   $('modalMask').style.display = 'flex';
 }
-function hideModal() { $('modalMask').style.display = 'none'; }
+function hideModal() { $('modalMask').style.display = 'none'; $('modal').classList.remove('wide'); }
+
+// ============================== 差异对比 UI ==============================
+function diffRowHtml(row, idx) {
+  const mark = row.status === 'add' ? '＋' : (row.status === 'del' ? '－' : '～');
+  let txt = mark + ' ' + esc(row.desc);
+  if (row.fields && row.fields.length) {
+    txt += row.fields.map(f =>
+      '　<span style="opacity:.75">' + esc(f.k) + '：</span>' +
+      '<span style="text-decoration:line-through;opacity:.7">' + esc(String(f.a)) + '</span> → <b>' + esc(String(f.b)) + '</b>'
+    ).join('；');
+  }
+  return '<div class="diff-row ' + row.status + (row.ref ? ' loc' : '') + '" data-ri="' + idx + '">' + txt + '</div>';
+}
+
+function renderDiffResult(container, R, canLocate) {
+  const groups = [
+    ['meta', '元数据'], ['floors', '楼层'], ['polys', '多边形'], ['labels', '标签'],
+    ['nodes', '节点'], ['edges', '边'], ['pois', '兴趣点']
+  ];
+  let total = 0, html = '';
+  groups.forEach(g => {
+    const rows = R[g[0]];
+    if (!rows.length) return;
+    total += rows.length;
+    const add = rows.filter(r => r.status === 'add').length;
+    const del = rows.filter(r => r.status === 'del').length;
+    const mod = rows.filter(r => r.status === 'mod').length;
+    const metaRow = g[0] === 'meta';
+    html += '<div class="diff-sec">' + g[1] +
+      ' <span style="font-weight:400;opacity:.7">（新增 ' + add + ' · 删除 ' + del + ' · 修改 ' + mod + '）</span></div>';
+    rows.forEach((row, i) => {
+      if (metaRow) {
+        html += '<div class="diff-row mod">～ ' + esc(row.k) + '：' +
+          '<span style="text-decoration:line-through;opacity:.7">' + esc(String(row.a)) + '</span> → <b>' + esc(String(row.b)) + '</b></div>';
+      } else {
+        html += diffRowHtml(row, g[0] + ':' + i);
+      }
+    });
+  });
+  if (!total) html = '<div class="empty">两份数据完全一致，没有差异。</div>';
+  else html = '<div class="diff-sum">共 ' + total + ' 处差异。' + (canLocate ? '点击带色条的条目可在画布中定位。' : '') + '</div>' + html;
+  container.innerHTML = html;
+  if (canLocate) {
+    container.querySelectorAll('.diff-row.loc').forEach(el => {
+      el.onclick = () => {
+        const parts = el.dataset.ri.split(':');
+        const row = R[parts[0]][Number(parts[1])];
+        if (row && row.ref) locateDiffRef(row.ref);
+      };
+    });
+  }
+}
+
+function locateDiffRef(ref) {
+  const d = state.data;
+  if (!d || !ref) return;
+  state.multi = null;
+  if (ref.type === 'node') {
+    const n = d.nodes[ref.ni];
+    if (!n) return;
+    state.sel = { type: 'node', ni: ref.ni };
+    state.floorId = d.floors[n[2]].id; state.view.x = n[0]; state.view.y = n[1];
+  } else if (ref.type === 'edge') {
+    const e = d.edges[ref.ei];
+    if (!e) return;
+    const n = d.nodes[e[0]];
+    state.sel = { type: 'edge', ei: ref.ei };
+    if (n) { state.floorId = d.floors[n[2]].id; state.view.x = n[0]; state.view.y = n[1]; }
+  } else if (ref.type === 'poi') {
+    const p = d.pois[ref.pi];
+    if (!p) return;
+    state.sel = { type: 'poi', pi: ref.pi };
+    state.floorId = p.f; state.view.x = p.x; state.view.y = p.y;
+  } else if (ref.type === 'poly') {
+    const fl = d.floors[ref.fi];
+    if (!fl || !fl.polys[ref.pi]) return;
+    state.sel = { type: 'poly', fi: ref.fi, pi: ref.pi, vertex: null };
+    state.floorId = fl.id;
+    const po = fl.polys[ref.pi];
+    let sx = 0, sy = 0;
+    for (let i = 0; i < po.p.length; i += 2) { sx += po.p[i]; sy += po.p[i + 1]; }
+    state.view.x = sx / (po.p.length / 2); state.view.y = sy / (po.p.length / 2);
+  } else if (ref.type === 'label') {
+    const fl = d.floors[ref.fi];
+    if (!fl || !fl.labels[ref.li]) return;
+    const lb = fl.labels[ref.li];
+    state.sel = { type: 'label', fi: ref.fi, li: ref.li };
+    state.floorId = fl.id; state.view.x = lb.x; state.view.y = lb.y;
+  } else return;
+  hideModal();
+  renderRail(); renderPropPanel(); render();
+}
+
+function openDiffModal() {
+  if (!state.data) return;
+  const savedInfo = diffState.baseline
+    ? '当前对比基准：' + (diffState.baselineAtImport ? '导入时的数据' : '最近一次导出的数据')
+    : '尚无已保存快照（请先导入数据）。';
+  showModal('差异对比',
+    '<div id="diffPickRow">' +
+      '<button id="dBtnSaved" class="primary">未保存 vs 已保存</button>' +
+      '<button id="dBtnFile">选择两个文件对比…</button>' +
+    '</div>' +
+    '<div class="hint">' + savedInfo + '　「未保存 vs 已保存」对比内存中的当前数据与最近导入/导出的快照；「两个文件对比」任意选择两个 map-data JSON 文件。</div>' +
+    '<div id="diffBody"><div class="empty">选择一种对比方式。</div></div>',
+    [{ label: '关闭' }]);
+  $('modal').classList.add('wide');
+  $('dBtnSaved').onclick = () => {
+    if (!diffState.baseline) {
+      $('diffBody').innerHTML = '<div class="empty">尚无已保存快照，请先导入数据。</div>';
+      return;
+    }
+    renderDiffResult($('diffBody'), diffData(diffState.baseline, state.data), true);
+  };
+  $('dBtnFile').onclick = () => {
+    diffState.fileA = null; diffState.nameA = '';
+    $('diffFileA').click();
+  };
+}
+
+function readDiffFile(f, cb) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const obj = JSON.parse(r.result);
+      const errs = precheck(obj);
+      if (errs.length) {
+        showModal('对比文件无效', '<p>「' + esc(f.name) + '」结构预检未通过：</p><ul>' +
+          errs.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>', [{ label: '知道了' }]);
+        return;
+      }
+      cb(obj, f.name);
+    } catch (err) {
+      showModal('对比文件无效', '<p>「' + esc(f.name) + '」JSON 解析出错：' + esc(err.message) + '</p>', [{ label: '知道了' }]);
+    }
+  };
+  r.readAsText(f, 'utf-8');
+}
+
+// ============================== 页签切换 ==============================
+$('panelTabs').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-tab]');
+  if (!btn) return;
+  $('panelTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
+  document.querySelectorAll('.ptab').forEach(p => p.classList.toggle('on', p.id === btn.dataset.tab + 'Panel'));
+});
 
 // ============================== 工具栏事件 ==============================
 $('btnImport').onclick = () => $('fileInput').click();
@@ -2166,6 +2804,8 @@ $('btnExport').onclick = () => {
     const name = (prompt('导出文件名：', 'map-data.json') || '').trim();
     if (!name) return;
     download(name, exportJSON());
+    diffState.baseline = cloneData(state.data);  // 导出后已保存快照前移
+    diffState.baselineAtImport = false;
     state.dirty = false;
     $('stDirty').innerHTML = '';
   };
@@ -2178,6 +2818,30 @@ $('btnExport').onclick = () => {
 $('btnValidate').onclick = () => {
   if (!state.data) return;
   renderValPanel(validate());
+  const vb = $('panelTabs').querySelector('button[data-tab="val"]');
+  if (vb) vb.click();
+};
+$('btnDiff').onclick = openDiffModal;
+$('diffFileA').onchange = e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  readDiffFile(f, (obj, name) => {
+    diffState.fileA = obj; diffState.nameA = name;
+    $('diffFileB').click();
+  });
+};
+$('diffFileB').onchange = e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f || !diffState.fileA) return;
+  readDiffFile(f, (obj, name) => {
+    const body = $('diffBody');
+    if (!body) { diffState.fileA = null; return; }
+    body.innerHTML = '<div class="diff-sum">A：' + esc(diffState.nameA) + '　→　B：' + esc(name) + '</div><div id="diffBodyInner"></div>';
+    renderDiffResult($('diffBodyInner'), diffData(diffState.fileA, obj), false);
+    diffState.fileA = null;
+  });
 };
 $('btnUndo').onclick = undo;
 $('btnRedo').onclick = redo;
@@ -2265,6 +2929,7 @@ window.addEventListener('beforeunload', e => {
   if (state.dirty) { e.preventDefault(); e.returnValue = ''; }
 });
 
+renderHistPanel();
 render();
 </script>
 </body>
