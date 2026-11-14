@@ -268,6 +268,9 @@
     </details>
   </div>
   <div class="grp">
+    <button id="btnCopy" title="复制选中实体（Ctrl+C）；未选中时复制本层全部多边形">复制</button>
+    <button id="btnCopyFloor" title="复制本层全部实体（多边形/标签/节点/兴趣点/层内边）">复制本层</button>
+    <button id="btnPaste" title="粘贴到当前楼层、位置不变（Ctrl+V）">粘贴</button>
     <button id="btnDelete" class="danger" title="删除选中实体（Delete 键）">删除</button>
     <button id="panelToggle" title="显示/隐藏属性面板">面板</button>
     <span class="sep"></span>
@@ -295,10 +298,12 @@
       <button data-tab="prop" class="on">属性</button>
       <button data-tab="hist">操作记录</button>
       <button data-tab="val">校验报告</button>
+      <button data-tab="diff">差异</button>
     </div>
     <div id="propPanel" class="ptab on"><div class="empty">未选中实体。单击选择，按住 Shift 键可多选节点。</div></div>
     <div id="histPanel" class="ptab"><div class="empty">暂无操作记录。每次编辑都会记录在这里，可点击「回溯」回到任意一步。</div></div>
     <div id="valPanel" class="ptab"><div class="empty">尚未校验。点击工具栏「校验」生成报告。</div></div>
+    <div id="diffPanel" class="ptab"><div class="empty">尚无对比结果。点击工具栏「差异对比」开始，结果将显示在这里，并在画布中分屏高亮。</div></div>
   </aside>
 </div>
 
@@ -313,8 +318,7 @@
 </div>
 
 <input type="file" id="fileInput" accept=".json,application/json" hidden>
-<input type="file" id="diffFileA" accept=".json,application/json" hidden>
-<input type="file" id="diffFileB" accept=".json,application/json" hidden>
+<input type="file" id="diffFileInput" accept=".json,application/json" multiple hidden>
 
 <div id="modalMask">
   <div id="modal">
@@ -417,6 +421,9 @@ const links = {
 const history = { stack: [], pos: -1, cap: 100 };
 // 已保存快照（导入时 / 导出后建立），用于「未保存 vs 已保存」差异对比
 const diffState = { baseline: null, baselineAtImport: true, fileA: null, fileB: null, nameA: '', nameB: '' };
+// 画布分屏对比视图（左 A 旧 / 右 B 新，共享视口对齐）
+const diffView = { active: false, A: null, B: null, nameA: '', nameB: '', R: null, hiA: null, hiB: null, locMark: null, stale: false };
+const HI_COL = { add: '#3fb950', del: '#f85149', mod: '#d29922' };
 
 // ============================== DOM ==============================
 const $ = id => document.getElementById(id);
@@ -457,6 +464,7 @@ function withDerive(geoPatches, makeDerived) {
 
 function pushCmd(desc, patches) {
   if (!patches || !patches.length) return;
+  if (diffView.R) diffView.stale = true;
   applyPatches(patches, true);
   history.stack.length = history.pos + 1;
   history.stack.push({ desc, patches, at: Date.now() });
@@ -480,6 +488,7 @@ function redo() {
   afterHistory();
 }
 function afterHistory() {
+  if (diffView.R) diffView.stale = true;
   rebuildLinks();
   updateUndoBtns();
   state.dirty = true;
@@ -830,7 +839,7 @@ function diffData(A, B) {
       const n = A.nodes[i], m = B.nodes[j], fields = [];
       if (n[0] !== m[0] || n[1] !== m[1]) fields.push({ k: '坐标', a: n[0] + ',' + n[1], b: m[0] + ',' + m[1] });
       if (n[2] !== m[2]) fields.push({ k: '楼层', a: fidOf(A, n), b: fidOf(B, m) });
-      R.nodes.push({ status: 'mod', desc: nodeDesc(B, m), fields, ref: { type: 'node', ni: j } });
+      R.nodes.push({ status: 'mod', desc: nodeDesc(B, m), fields, ref: { type: 'node', ni: j }, refA: { type: 'node', ni: i } });
     }
   );
   // 第三轮：同楼层+类型+楼栋（含改名）
@@ -840,11 +849,11 @@ function diffData(A, B) {
       const n = A.nodes[i], m = B.nodes[j], fields = [];
       if (n[4] !== m[4]) fields.push({ k: '名称', a: n[4] || '（空）', b: m[4] || '（空）' });
       if (n[0] !== m[0] || n[1] !== m[1]) fields.push({ k: '坐标', a: n[0] + ',' + n[1], b: m[0] + ',' + m[1] });
-      R.nodes.push({ status: 'mod', desc: nodeDesc(B, m), fields, ref: { type: 'node', ni: j } });
+      R.nodes.push({ status: 'mod', desc: nodeDesc(B, m), fields, ref: { type: 'node', ni: j }, refA: { type: 'node', ni: i } });
     }
   );
   A.nodes.forEach((n, i) => {
-    if (mapA[i] < 0) R.nodes.push({ status: 'del', desc: nodeDesc(A, n), fields: [] });
+    if (mapA[i] < 0) R.nodes.push({ status: 'del', desc: nodeDesc(A, n), fields: [], refA: { type: 'node', ni: i } });
   });
   B.nodes.forEach((n, j) => {
     if (mapB[j] < 0) R.nodes.push({ status: 'add', desc: nodeDesc(B, n), fields: [], ref: { type: 'node', ni: j } });
@@ -866,7 +875,7 @@ function diffData(A, B) {
   A.edges.forEach((e, i) => {
     const j1 = mapA[e[0]], j2 = mapA[e[1]];
     if (j1 < 0 || j2 < 0) {
-      R.edges.push({ status: 'del', desc: edgeDesc(A, e) + '（端点已删除）', fields: [] });
+      R.edges.push({ status: 'del', desc: edgeDesc(A, e) + '（端点已删除）', fields: [], refA: { type: 'edge', ei: i } });
       return;
     }
     const arr = edgeB.get(ekey(j1, j2, e[3]));
@@ -876,9 +885,9 @@ function diffData(A, B) {
       const eb = B.edges[j];
       const fields = [];
       if (e[2] !== eb[2]) fields.push({ k: '权重', a: e[2], b: eb[2] });
-      if (fields.length) R.edges.push({ status: 'mod', desc: edgeDesc(B, eb), fields, ref: { type: 'edge', ei: j } });
+      if (fields.length) R.edges.push({ status: 'mod', desc: edgeDesc(B, eb), fields, ref: { type: 'edge', ei: j }, refA: { type: 'edge', ei: i } });
     } else {
-      R.edges.push({ status: 'del', desc: edgeDesc(A, e), fields: [] });
+      R.edges.push({ status: 'del', desc: edgeDesc(A, e), fields: [], refA: { type: 'edge', ei: i } });
     }
   });
   B.edges.forEach((e, j) => {
@@ -918,12 +927,12 @@ function diffData(A, B) {
     });
     matched.forEach(pair => {
       const i = pair[0], j = pair[1], p = A.pois[i];
-      if (j < 0) { R.pois.push({ status: 'del', desc: poiDesc(p), fields: [] }); return; }
+      if (j < 0) { R.pois.push({ status: 'del', desc: poiDesc(p), fields: [], refA: { type: 'poi', pi: i } }); return; }
       const q = B.pois[j], fields = [];
       [['名称', 'n'], ['楼层', 'f'], ['横坐标', 'x'], ['纵坐标', 'y'], ['类型', 't'], ['楼栋', 'b'], ['关联节点', 'i']].forEach(pr => {
         if (p[pr[1]] !== q[pr[1]]) fields.push({ k: pr[0], a: p[pr[1]], b: q[pr[1]] });
       });
-      if (fields.length) R.pois.push({ status: 'mod', desc: poiDesc(q), fields, ref: { type: 'poi', pi: j } });
+      if (fields.length) R.pois.push({ status: 'mod', desc: poiDesc(q), fields, ref: { type: 'poi', pi: j }, refA: { type: 'poi', pi: i } });
     });
     B.pois.forEach((p, j) => {
       if (!used.has(j)) R.pois.push({ status: 'add', desc: poiDesc(p), fields: [], ref: { type: 'poi', pi: j } });
@@ -945,9 +954,9 @@ function diffData(A, B) {
         pool.get(k).push(j);
       });
       const pending = [];
-      fa.polys.forEach(po => {
+      fa.polys.forEach((po, piA) => {
         const arr = pool.get(full(po));
-        if (arr && arr.length) { used.add(arr.shift()); } else pending.push(po);
+        if (arr && arr.length) { used.add(arr.shift()); } else pending.push({ po, i: piA });
       });
       const cen = po => {
         let sx = 0, sy = 0;
@@ -978,7 +987,7 @@ function diffData(A, B) {
           kb.get(k).push(j);
         });
         for (let x = pending.length - 1; x >= 0; x--) {
-          const po = pending[x];
+          const ent = pending[x], po = ent.po;
           const arr = kb.get(keyFn(po));
           if (!arr || !arr.length) continue;
           let bi = 0, bd = Infinity;
@@ -991,19 +1000,20 @@ function diffData(A, B) {
           const j = arr.splice(bi, 1)[0];
           used.add(j);
           pending.splice(x, 1);
-          onMod(po, j);
+          onMod(ent, j);
         }
       };
-      const pushPolyMod = (po, j) => {
-        const qb = fb.polys[j], fields = polyFields(po, qb);
-        if (fields.length) R.polys.push({ status: 'mod', desc: (qb.n || polyTypeName(qb.t)) + ' @' + fb.id, fields, ref: { type: 'poly', fi: B.floors.indexOf(fb), pi: j } });
+      const pushPolyMod = (ent, j) => {
+        const po = ent.po, qb = fb.polys[j], fields = polyFields(po, qb);
+        if (fields.length) R.polys.push({ status: 'mod', desc: (qb.n || polyTypeName(qb.t)) + ' @' + fb.id, fields, ref: { type: 'poly', fi: B.floors.indexOf(fb), pi: j }, refA: { type: 'poly', fi: A.floors.indexOf(fa), pi: ent.i } });
       };
       // 第二轮：同类型+名称（形状/位置变化）
       pairPoly(key, pushPolyMod);
       // 第三轮：同类型 + 最近质心（覆盖改名场景）
       pairPoly(po => po.t, pushPolyMod);
-      pending.forEach(po => {
-        R.polys.push({ status: 'del', desc: (po.n || polyTypeName(po.t)) + ' @' + fa.id, fields: [] });
+      pending.forEach(ent => {
+        const po = ent.po;
+        R.polys.push({ status: 'del', desc: (po.n || polyTypeName(po.t)) + ' @' + fa.id, fields: [], refA: { type: 'poly', fi: A.floors.indexOf(fa), pi: ent.i } });
       });
       fb.polys.forEach((po, j) => {
         if (!used.has(j)) R.polys.push({ status: 'add', desc: (po.n || polyTypeName(po.t)) + ' @' + fb.id, fields: [], ref: { type: 'poly', fi: B.floors.indexOf(fb), pi: j } });
@@ -1021,9 +1031,9 @@ function diffData(A, B) {
         pool.get(k).push(j);
       });
       const pending = [];
-      fa.labels.forEach(l => {
+      fa.labels.forEach((l, liA) => {
         const arr = pool.get(full(l));
-        if (arr && arr.length) { used.add(arr.shift()); } else pending.push(l);
+        if (arr && arr.length) { used.add(arr.shift()); } else pending.push({ l, i: liA });
       });
       const pairLabel = (keyFn, onMod) => {
         const kb = new Map();
@@ -1034,7 +1044,7 @@ function diffData(A, B) {
           kb.get(k).push(j);
         });
         for (let x = pending.length - 1; x >= 0; x--) {
-          const l = pending[x];
+          const ent = pending[x], l = ent.l;
           const arr = kb.get(keyFn(l));
           if (!arr || !arr.length) continue;
           let bi = 0, bd = Infinity;
@@ -1046,24 +1056,25 @@ function diffData(A, B) {
           const j = arr.splice(bi, 1)[0];
           used.add(j);
           pending.splice(x, 1);
-          onMod(l, j);
+          onMod(ent, j);
         }
       };
       // 第二轮：同名称+类别（仅位置变化）
-      pairLabel(l => l.n + '\u0001' + l.c, (l, j) => {
-        const q = fb.labels[j], fields = [];
+      pairLabel(l => l.n + '\u0001' + l.c, (ent, j) => {
+        const l = ent.l, q = fb.labels[j], fields = [];
         if (l.x !== q.x || l.y !== q.y) fields.push({ k: '坐标', a: l.x + ',' + l.y, b: q.x + ',' + q.y });
-        if (fields.length) R.labels.push({ status: 'mod', desc: '标签「' + q.n + '」@' + fb.id, fields, ref: { type: 'label', fi: B.floors.indexOf(fb), li: j } });
+        if (fields.length) R.labels.push({ status: 'mod', desc: '标签「' + q.n + '」@' + fb.id, fields, ref: { type: 'label', fi: B.floors.indexOf(fb), li: j }, refA: { type: 'label', fi: A.floors.indexOf(fa), li: ent.i } });
       });
       // 第三轮：同类别 + 最近位置（覆盖改名场景）
-      pairLabel(l => l.c, (l, j) => {
-        const q = fb.labels[j], fields = [];
+      pairLabel(l => l.c, (ent, j) => {
+        const l = ent.l, q = fb.labels[j], fields = [];
         if (l.n !== q.n) fields.push({ k: '名称', a: l.n || '（空）', b: q.n || '（空）' });
         if (l.x !== q.x || l.y !== q.y) fields.push({ k: '坐标', a: l.x + ',' + l.y, b: q.x + ',' + q.y });
-        if (fields.length) R.labels.push({ status: 'mod', desc: '标签「' + q.n + '」@' + fb.id, fields, ref: { type: 'label', fi: B.floors.indexOf(fb), li: j } });
+        if (fields.length) R.labels.push({ status: 'mod', desc: '标签「' + q.n + '」@' + fb.id, fields, ref: { type: 'label', fi: B.floors.indexOf(fb), li: j }, refA: { type: 'label', fi: A.floors.indexOf(fa), li: ent.i } });
       });
-      pending.forEach(l => {
-        R.labels.push({ status: 'del', desc: '标签「' + l.n + '」@' + fa.id, fields: [] });
+      pending.forEach(ent => {
+        const l = ent.l;
+        R.labels.push({ status: 'del', desc: '标签「' + l.n + '」@' + fa.id, fields: [], refA: { type: 'label', fi: A.floors.indexOf(fa), li: ent.i } });
       });
       fb.labels.forEach((l, j) => {
         if (!used.has(j)) R.labels.push({ status: 'add', desc: '标签「' + l.n + '」@' + fb.id, fields: [], ref: { type: 'label', fi: B.floors.indexOf(fb), li: j } });
@@ -1197,6 +1208,7 @@ function render() {
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = '#10131a';
   ctx.fillRect(0, 0, w, h);
+  if (diffView.active) { renderDiffSplit(w, h); return; }
   const d = state.data;
   if (!d) return;
   const fi = curFloorIdx();
@@ -1473,6 +1485,13 @@ function canvasPos(e) {
 }
 
 cv.addEventListener('pointerdown', e => {
+  if (diffView.active) {
+    cv.setPointerCapture(e.pointerId);
+    const pos = canvasPos(e);
+    state.drag = { type: 'pan', sx0: pos[0], sy0: pos[1], vx0: state.view.x, vy0: state.view.y };
+    render();
+    return;
+  }
   if (!state.data) return;
   cv.setPointerCapture(e.pointerId);
   const pos = canvasPos(e);
@@ -1635,6 +1654,21 @@ cv.addEventListener('pointerdown', e => {
 });
 
 cv.addEventListener('pointermove', e => {
+  if (diffView.active) {
+    const pos = canvasPos(e);
+    const halfW = cv.clientWidth / 2;
+    const localX = pos[0] >= halfW ? pos[0] - halfW : pos[0];
+    const wx = (localX - halfW / 2) / state.view.s + state.view.x;
+    const wy = (pos[1] - cv.clientHeight / 2) / state.view.s + state.view.y;
+    $('stCursor').textContent = '坐标: ' + wx.toFixed(1) + ', ' + wy.toFixed(1);
+    const dr = state.drag;
+    if (dr && dr.type === 'pan') {
+      state.view.x = dr.vx0 - (pos[0] - dr.sx0) / state.view.s;
+      state.view.y = dr.vy0 - (pos[1] - dr.sy0) / state.view.s;
+      render();
+    }
+    return;
+  }
   if (!state.data) return;
   const pos = canvasPos(e);
   const wxy = s2w(pos[0], pos[1]);
@@ -1811,6 +1845,21 @@ function finishDrawPoly() {
 
 // 滚轮缩放（锚定鼠标位置）
 cv.addEventListener('wheel', e => {
+  if (diffView.active) {
+    e.preventDefault();
+    const pos = canvasPos(e);
+    const halfW = cv.clientWidth / 2, cy = cv.clientHeight / 2;
+    const localX = pos[0] >= halfW ? pos[0] - halfW : pos[0];
+    const cx = halfW / 2;
+    const before = [(localX - cx) / state.view.s + state.view.x, (pos[1] - cy) / state.view.s + state.view.y];
+    const factor = Math.exp(-e.deltaY * 0.0012);
+    state.view.s = Math.max(0.01, Math.min(6, state.view.s * factor));
+    const after = [(localX - cx) / state.view.s + state.view.x, (pos[1] - cy) / state.view.s + state.view.y];
+    state.view.x += before[0] - after[0];
+    state.view.y += before[1] - after[1];
+    render();
+    return;
+  }
   if (!state.data) return;
   e.preventDefault();
   const pos = canvasPos(e);
@@ -2538,8 +2587,34 @@ window.addEventListener('resize', () => { searchList.style.display = 'none'; });
 
 // ============================== 楼层栏 ==============================
 function renderRail() {
-  const d = state.data;
   const rail = $('floorRail');
+  if (diffView.active) {
+    const ids = [], seen = new Set();
+    const addAll = dd => {
+      if (!dd) return;
+      const order = (dd.meta && dd.meta.floorOrder) || dd.floors.map(f => f.id);
+      order.forEach(id => { if (dd.floors.some(f => f.id === id) && !seen.has(id)) { seen.add(id); ids.push(id); } });
+      dd.floors.forEach(f => { if (!seen.has(f.id)) { seen.add(f.id); ids.push(f.id); } });
+    };
+    addAll(diffView.A); addAll(diffView.B);
+    const inA = new Set((diffView.A ? diffView.A.floors : []).map(f => f.id));
+    const inB = new Set((diffView.B ? diffView.B.floors : []).map(f => f.id));
+    rail.innerHTML = ids.map(id => {
+      let mark = '';
+      if (!inA.has(id)) mark = ' <span style="color:' + HI_COL.add + '">＋</span>';
+      else if (!inB.has(id)) mark = ' <span style="color:' + HI_COL.del + '">－</span>';
+      return '<div class="floorBtn' + (id === state.floorId ? ' active' : '') + '" data-fid="' + esc(id) + '">' + esc(id) + mark + '</div>';
+    }).join('');
+    rail.querySelectorAll('.floorBtn').forEach(el => {
+      el.addEventListener('click', () => {
+        state.floorId = el.dataset.fid;
+        state.sel = null; state.multi = null;
+        renderRail(); fitDiffView(); render();
+      });
+    });
+    return;
+  }
+  const d = state.data;
   if (!d) { rail.innerHTML = ''; return; }
   const byId = new Map(d.floors.map((f, i) => [f.id, i]));
   const order = d.meta.floorOrder.filter(id => byId.has(id));
@@ -2618,6 +2693,260 @@ function showModal(title, bodyHtml, btns) {
 }
 function hideModal() { $('modalMask').style.display = 'none'; $('modal').classList.remove('wide'); }
 
+// ============================== 差异可视化（画布分屏对比） ==============================
+function buildHiSets(R) {
+  const mk = () => ({ nodes: new Map(), edges: new Map(), pois: new Map(), polys: new Map(), labels: new Map() });
+  const hiA = mk(), hiB = mk();
+  const put = (hi, ref, color) => {
+    if (!ref) return;
+    if (ref.type === 'node') hi.nodes.set(ref.ni, color);
+    else if (ref.type === 'edge') hi.edges.set(ref.ei, color);
+    else if (ref.type === 'poi') hi.pois.set(ref.pi, color);
+    else if (ref.type === 'poly' || ref.type === 'label') {
+      const m = ref.type === 'poly' ? hi.polys : hi.labels;
+      if (!m.has(ref.fi)) m.set(ref.fi, new Map());
+      m.get(ref.fi).set(ref.type === 'poly' ? ref.pi : ref.li, color);
+    }
+  };
+  ['nodes', 'edges', 'pois', 'polys', 'labels'].forEach(g => {
+    (R[g] || []).forEach(row => {
+      if (row.status === 'del') put(hiA, row.refA, HI_COL.del);
+      else if (row.status === 'add') put(hiB, row.ref, HI_COL.add);
+      else if (row.status === 'mod') { put(hiA, row.refA, HI_COL.mod); put(hiB, row.ref, HI_COL.mod); }
+    });
+  });
+  return { hiA, hiB };
+}
+
+function refWorldPos(d, ref) {
+  if (!d || !ref) return null;
+  if (ref.type === 'node') {
+    const n = d.nodes[ref.ni];
+    return n ? { x: n[0], y: n[1], floorId: d.floors[n[2]] ? d.floors[n[2]].id : null } : null;
+  }
+  if (ref.type === 'edge') {
+    const e = d.edges[ref.ei];
+    const n = e && d.nodes[e[0]];
+    return n ? { x: n[0], y: n[1], floorId: d.floors[n[2]] ? d.floors[n[2]].id : null } : null;
+  }
+  if (ref.type === 'poi') {
+    const p = d.pois[ref.pi];
+    return p ? { x: p.x, y: p.y, floorId: p.f } : null;
+  }
+  if (ref.type === 'poly') {
+    const fl = d.floors[ref.fi];
+    const po = fl && fl.polys[ref.pi];
+    if (!po) return null;
+    let sx = 0, sy = 0;
+    for (let i = 0; i < po.p.length; i += 2) { sx += po.p[i]; sy += po.p[i + 1]; }
+    return { x: sx / (po.p.length / 2), y: sy / (po.p.length / 2), floorId: fl.id };
+  }
+  if (ref.type === 'label') {
+    const fl = d.floors[ref.fi];
+    const lb = fl && fl.labels[ref.li];
+    return lb ? { x: lb.x, y: lb.y, floorId: fl.id } : null;
+  }
+  return null;
+}
+
+function locateDiffRow(row) {
+  if (!diffView.R) return;
+  diffView.active = true;
+  const pb = refWorldPos(diffView.B, row.ref);
+  const pa = refWorldPos(diffView.A, row.refA);
+  const p = pb || pa;
+  if (p) {
+    if (p.floorId) state.floorId = p.floorId;
+    state.view.x = p.x; state.view.y = p.y;
+    diffView.locMark = {
+      x: p.x, y: p.y,
+      side: row.status === 'del' ? 'A' : (row.status === 'add' ? 'B' : 'both')
+    };
+  }
+  renderRail(); renderDiffPanel(); render();
+}
+
+function fitDiffView() {
+  let b = null;
+  [diffView.A, diffView.B].forEach(d => {
+    if (!d) return;
+    const fl = d.floors.find(f => f.id === state.floorId);
+    if (!fl || !fl.bounds) return;
+    const bb = fl.bounds;
+    if (!b) b = bb.slice();
+    else { b[0] = Math.min(b[0], bb[0]); b[1] = Math.min(b[1], bb[1]); b[2] = Math.max(b[2], bb[2]); b[3] = Math.max(b[3], bb[3]); }
+  });
+  if (!b) return;
+  const w = (cv.clientWidth || 800) / 2, h = cv.clientHeight || 600;
+  const bw = Math.max(1, b[2] - b[0]), bh = Math.max(1, b[3] - b[1]);
+  state.view.x = (b[0] + b[2]) / 2;
+  state.view.y = (b[1] + b[3]) / 2;
+  state.view.s = Math.min(w / bw, h / bh) * 0.92;
+}
+
+function showDiffResult(R, A, B, nameA, nameB) {
+  diffView.active = true;
+  diffView.A = cloneData(A); diffView.B = cloneData(B);   // 冻结快照，后续编辑不影响对比视图
+  diffView.nameA = nameA; diffView.nameB = nameB;
+  diffView.R = R;
+  const hi = buildHiSets(R);
+  diffView.hiA = hi.hiA; diffView.hiB = hi.hiB;
+  diffView.locMark = null;
+  diffView.stale = false;
+  state.sel = null; state.multi = null; state.drag = null;
+  hideModal();
+  renderRail(); renderDiffPanel();
+  switchTab('diff');
+  fitDiffView();
+  render();
+}
+
+function exitDiffView() {
+  diffView.active = false;
+  renderRail(); renderDiffPanel(); render();
+}
+
+function renderDiffPanel() {
+  const panel = $('diffPanel');
+  if (!diffView.R) {
+    panel.innerHTML = '<div class="empty">尚无对比结果。点击工具栏「差异对比」开始，结果将显示在这里，并在画布中分屏高亮。</div>';
+    return;
+  }
+  const btn = diffView.active
+    ? '<button id="btnExitDiff">退出对比模式</button>'
+    : '<button id="btnExitDiff" class="primary">回到对比模式</button>';
+  panel.innerHTML =
+    '<div class="hint"><b>A</b>：' + esc(diffView.nameA) + '　→　<b>B</b>：' + esc(diffView.nameB) + '　' + btn + '</div>' +
+    (diffView.stale ? '<div class="diff-row mod">⚠ 数据在对比之后又被修改，此结果可能已过时。可点工具栏「差异对比」重新生成。</div>' : '') +
+    '<div class="hint" style="opacity:.75">画布左＝A（旧），右＝B（新）；<span style="color:' + HI_COL.add + '">■ 新增</span>　' +
+    '<span style="color:' + HI_COL.del + '">■ 删除</span>　<span style="color:' + HI_COL.mod + '">■ 修改</span>。' +
+    '拖拽平移、滚轮缩放同时作用于两侧；点击条目定位。</div>' +
+    '<div id="diffReport"></div>';
+  $('btnExitDiff').onclick = () => {
+    diffView.active = !diffView.active;
+    renderRail(); renderDiffPanel(); render();
+  };
+  renderDiffResult($('diffReport'), diffView.R, true);
+}
+
+function renderDiffSplit(w, h) {
+  const halfW = Math.floor(w / 2);
+  const drawSide = (d, hi, x0, name, isLeft) => {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x0, 0, halfW, h); ctx.clip();
+    const cx = x0 + halfW / 2;
+    const W2S = (x, y) => [(x - state.view.x) * state.view.s + cx, (y - state.view.y) * state.view.s + h / 2];
+    ctx.fillStyle = '#10131a';
+    ctx.fillRect(x0, 0, halfW, h);
+    const fi = d ? d.floors.findIndex(f => f.id === state.floorId) : -1;
+    const floor = fi >= 0 ? d.floors[fi] : null;
+    if (d && !floor) {
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.font = '13px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('此侧数据无楼层 ' + state.floorId, cx, h / 2);
+      ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+    }
+    if (floor) {
+      const order = { outline: 0, indoor: 1 };
+      floor.polys.map((po, pi) => ({ po, pi }))
+        .sort((a, b) => (order[a.po.t] !== undefined ? order[a.po.t] : 2) - (order[b.po.t] !== undefined ? order[b.po.t] : 2))
+        .forEach(({ po, pi }) => {
+          const st = POLY_STYLE[po.t] || POLY_STYLE.other;
+          ctx.beginPath();
+          for (let i = 0; i < po.p.length; i += 2) {
+            const s = W2S(po.p[i], po.p[i + 1]);
+            i === 0 ? ctx.moveTo(s[0], s[1]) : ctx.lineTo(s[0], s[1]);
+          }
+          ctx.closePath();
+          if (st.dash) ctx.setLineDash([6, 4]);
+          if (st.fill !== 'none') { ctx.fillStyle = st.fill; ctx.fill(); }
+          const hc = hi.polys.has(fi) ? hi.polys.get(fi).get(pi) : null;
+          if (st.stroke !== 'none' || hc) {
+            ctx.strokeStyle = hc || st.stroke;
+            ctx.lineWidth = hc ? 2.5 : 1;
+            ctx.stroke();
+          }
+          ctx.setLineDash([]);
+        });
+      d.edges.forEach((e, ei) => {
+        const a = d.nodes[e[0]], b = d.nodes[e[1]];
+        if (!a || !b) return;
+        if (a[2] !== fi && b[2] !== fi) return;
+        const sa = W2S(a[0], a[1]), sb = W2S(b[0], b[1]);
+        const hc = hi.edges.get(ei);
+        ctx.beginPath();
+        ctx.moveTo(sa[0], sa[1]); ctx.lineTo(sb[0], sb[1]);
+        ctx.strokeStyle = hc || (EDGE_COLORS[e[3] & 3] || EDGE_COLORS[0]);
+        ctx.lineWidth = hc ? 3 : (e[3] === 0 ? 1.2 : 2);
+        if (e[3] === 3) ctx.setLineDash([5, 3]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      });
+      d.nodes.forEach((n, ni) => {
+        if (n[2] !== fi) return;
+        const s = W2S(n[0], n[1]);
+        const hc = hi.nodes.get(ni);
+        ctx.beginPath();
+        ctx.arc(s[0], s[1], hc ? 5 : 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = hc || (NODE_COLORS[n[3]] || '#5a6470');
+        ctx.fill();
+        if (hc) { ctx.strokeStyle = hc; ctx.lineWidth = 1.5; ctx.stroke(); }
+      });
+      d.pois.forEach((p, pi) => {
+        if (p.f !== floor.id) return;
+        const s = W2S(p.x, p.y);
+        const hc = hi.pois.get(pi);
+        const r = hc ? 5 : 2.4;
+        ctx.fillStyle = hc || '#e08a5a';
+        ctx.fillRect(s[0] - r, s[1] - r, r * 2, r * 2);
+      });
+      if (state.view.s > 0.28) {
+        const fs = Math.min(14, Math.max(9, state.view.s * 22));
+        ctx.font = fs + 'px "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        (floor.labels || []).forEach((lb, li) => {
+          const s = W2S(lb.x, lb.y);
+          const hc = hi.labels.has(fi) ? hi.labels.get(fi).get(li) : null;
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = 'rgba(16,19,26,0.85)';
+          ctx.strokeText(lb.n, s[0], s[1]);
+          ctx.fillStyle = hc || '#aab4c0';
+          ctx.fillText(lb.n, s[0], s[1]);
+        });
+        ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+      }
+    }
+    const lm = diffView.locMark;
+    if (lm && lm.x !== null && (lm.side === 'both' || (isLeft ? lm.side === 'A' : lm.side === 'B'))) {
+      const s = W2S(lm.x, lm.y);
+      ctx.strokeStyle = SEL_COLOR; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(s[0], s[1], 12, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(s[0] - 18, s[1]); ctx.lineTo(s[0] + 18, s[1]);
+      ctx.moveTo(s[0], s[1] - 18); ctx.lineTo(s[0], s[1] + 18);
+      ctx.stroke();
+    }
+    const title = (isLeft ? 'A（旧）' : 'B（新）') + '：' + name;
+    ctx.font = 'bold 13px "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    const tw = ctx.measureText(title).width + 16;
+    ctx.fillStyle = 'rgba(16,19,26,0.78)';
+    ctx.fillRect(x0 + 8, 8, tw, 24);
+    ctx.fillStyle = isLeft ? '#7ab8ff' : '#8fd18f';
+    ctx.fillText(title, x0 + 16, 12);
+    ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+    ctx.restore();
+  };
+  drawSide(diffView.A, diffView.hiA, 0, diffView.nameA, true);
+  drawSide(diffView.B, diffView.hiB, w - halfW, diffView.nameB, false);
+  ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h); ctx.stroke();
+  $('stFloor').textContent = '楼层: ' + state.floorId + '（对比模式）';
+  $('stSel').textContent = '对比模式：左 A 旧 / 右 B 新';
+}
+
 // ============================== 差异对比 UI ==============================
 function diffRowHtml(row, idx) {
   const mark = row.status === 'add' ? '＋' : (row.status === 'del' ? '－' : '～');
@@ -2628,7 +2957,7 @@ function diffRowHtml(row, idx) {
       '<span style="text-decoration:line-through;opacity:.7">' + esc(String(f.a)) + '</span> → <b>' + esc(String(f.b)) + '</b>'
     ).join('；');
   }
-  return '<div class="diff-row ' + row.status + (row.ref ? ' loc' : '') + '" data-ri="' + idx + '">' + txt + '</div>';
+  return '<div class="diff-row ' + row.status + ((row.ref || row.refA) ? ' loc' : '') + '" data-ri="' + idx + '">' + txt + '</div>';
 }
 
 function renderDiffResult(container, R, canLocate) {
@@ -2664,104 +2993,79 @@ function renderDiffResult(container, R, canLocate) {
       el.onclick = () => {
         const parts = el.dataset.ri.split(':');
         const row = R[parts[0]][Number(parts[1])];
-        if (row && row.ref) locateDiffRef(row.ref);
+        if (row && (row.ref || row.refA)) locateDiffRow(row);
       };
     });
   }
 }
 
-function locateDiffRef(ref) {
-  const d = state.data;
-  if (!d || !ref) return;
-  state.multi = null;
-  if (ref.type === 'node') {
-    const n = d.nodes[ref.ni];
-    if (!n) return;
-    state.sel = { type: 'node', ni: ref.ni };
-    state.floorId = d.floors[n[2]].id; state.view.x = n[0]; state.view.y = n[1];
-  } else if (ref.type === 'edge') {
-    const e = d.edges[ref.ei];
-    if (!e) return;
-    const n = d.nodes[e[0]];
-    state.sel = { type: 'edge', ei: ref.ei };
-    if (n) { state.floorId = d.floors[n[2]].id; state.view.x = n[0]; state.view.y = n[1]; }
-  } else if (ref.type === 'poi') {
-    const p = d.pois[ref.pi];
-    if (!p) return;
-    state.sel = { type: 'poi', pi: ref.pi };
-    state.floorId = p.f; state.view.x = p.x; state.view.y = p.y;
-  } else if (ref.type === 'poly') {
-    const fl = d.floors[ref.fi];
-    if (!fl || !fl.polys[ref.pi]) return;
-    state.sel = { type: 'poly', fi: ref.fi, pi: ref.pi, vertex: null };
-    state.floorId = fl.id;
-    const po = fl.polys[ref.pi];
-    let sx = 0, sy = 0;
-    for (let i = 0; i < po.p.length; i += 2) { sx += po.p[i]; sy += po.p[i + 1]; }
-    state.view.x = sx / (po.p.length / 2); state.view.y = sy / (po.p.length / 2);
-  } else if (ref.type === 'label') {
-    const fl = d.floors[ref.fi];
-    if (!fl || !fl.labels[ref.li]) return;
-    const lb = fl.labels[ref.li];
-    state.sel = { type: 'label', fi: ref.fi, li: ref.li };
-    state.floorId = fl.id; state.view.x = lb.x; state.view.y = lb.y;
-  } else return;
-  hideModal();
-  renderRail(); renderPropPanel(); render();
-}
 
 function openDiffModal() {
-  if (!state.data) return;
   const savedInfo = diffState.baseline
     ? '当前对比基准：' + (diffState.baselineAtImport ? '导入时的数据' : '最近一次导出的数据')
     : '尚无已保存快照（请先导入数据）。';
+  diffState.fileA = null; diffState.nameA = '';
   showModal('差异对比',
     '<div id="diffPickRow">' +
       '<button id="dBtnSaved" class="primary">未保存 vs 已保存</button>' +
       '<button id="dBtnFile">选择两个文件对比…</button>' +
     '</div>' +
-    '<div class="hint">' + savedInfo + '　「未保存 vs 已保存」对比内存中的当前数据与最近导入/导出的快照；「两个文件对比」任意选择两个 map-data JSON 文件。</div>' +
+    '<div class="hint">' + savedInfo + '　「未保存 vs 已保存」对比内存中的当前数据与最近导入/导出的快照；「两个文件对比」任选两个 map-data JSON 文件（可在同一窗口按住 Ctrl 一次选两个，也可先选 A 再选 B）。</div>' +
     '<div id="diffBody"><div class="empty">选择一种对比方式。</div></div>',
     [{ label: '关闭' }]);
   $('modal').classList.add('wide');
   $('dBtnSaved').onclick = () => {
-    if (!diffState.baseline) {
-      $('diffBody').innerHTML = '<div class="empty">尚无已保存快照，请先导入数据。</div>';
+    const body = $('diffBody');
+    if (!diffState.baseline || !state.data) {
+      body.innerHTML = '<div class=\"empty\">尚无已保存快照或未导入数据，无法对比。请先导入数据。</div>';
       return;
     }
-    renderDiffResult($('diffBody'), diffData(diffState.baseline, state.data), true);
+    try {
+      showDiffResult(diffData(diffState.baseline, state.data), diffState.baseline, state.data,
+        diffState.baselineAtImport ? '导入时的已保存数据' : '最近一次导出的数据', '当前未保存的数据');
+    } catch (err) {
+      body.innerHTML = '<div class=\"diff-row del\">对比出错：' + esc(err.message) + '</div>';
+    }
   };
   $('dBtnFile').onclick = () => {
     diffState.fileA = null; diffState.nameA = '';
-    $('diffFileA').click();
+    const inp = $('diffFileInput');
+    inp.value = '';
+    inp.click();
   };
 }
 
 function readDiffFile(f, cb) {
   const r = new FileReader();
   r.onload = () => {
+    const body = $('diffBody');
     try {
       const obj = JSON.parse(r.result);
       const errs = precheck(obj);
       if (errs.length) {
-        showModal('对比文件无效', '<p>「' + esc(f.name) + '」结构预检未通过：</p><ul>' +
-          errs.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>', [{ label: '知道了' }]);
+        if (body) body.innerHTML = '<div class="diff-row del">「' + esc(f.name) + '」结构预检未通过：</div><ul>' +
+          errs.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' +
+          '<div class="hint">请重新选择符合 map-data 结构的 JSON 文件。</div>';
         return;
       }
       cb(obj, f.name);
     } catch (err) {
-      showModal('对比文件无效', '<p>「' + esc(f.name) + '」JSON 解析出错：' + esc(err.message) + '</p>', [{ label: '知道了' }]);
+      if (body) body.innerHTML = '<div class="diff-row del">「' + esc(f.name) + '」JSON 解析出错：' + esc(err.message) + '</div>' +
+        '<div class="hint">请重新选择文件。</div>';
     }
   };
   r.readAsText(f, 'utf-8');
 }
 
 // ============================== 页签切换 ==============================
+function switchTab(name) {
+  $('panelTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  document.querySelectorAll('.ptab').forEach(p => p.classList.toggle('on', p.id === name + 'Panel'));
+}
 $('panelTabs').addEventListener('click', e => {
   const btn = e.target.closest('button[data-tab]');
   if (!btn) return;
-  $('panelTabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b === btn));
-  document.querySelectorAll('.ptab').forEach(p => p.classList.toggle('on', p.id === btn.dataset.tab + 'Panel'));
+  switchTab(btn.dataset.tab);
 });
 
 // ============================== 工具栏事件 ==============================
@@ -2822,26 +3126,50 @@ $('btnValidate').onclick = () => {
   if (vb) vb.click();
 };
 $('btnDiff').onclick = openDiffModal;
-$('diffFileA').onchange = e => {
-  const f = e.target.files[0];
-  e.target.value = '';
-  if (!f) return;
-  readDiffFile(f, (obj, name) => {
-    diffState.fileA = obj; diffState.nameA = name;
-    $('diffFileB').click();
-  });
-};
-$('diffFileB').onchange = e => {
-  const f = e.target.files[0];
-  e.target.value = '';
-  if (!f || !diffState.fileA) return;
-  readDiffFile(f, (obj, name) => {
+// 两文件对比：单个多选输入框 + 状态机。每个文件对话框都由用户点击触发
+// （浏览器要求 file chooser 必须在用户手势上下文中打开，链式异步调用会被拦截）。
+// 一次选 2 个文件 = A+B 一步完成；只选 1 个 = 先存 A，再点按钮选 B。
+function showTwoFileDiff(aObj, aName, bObj, bName) {
+  diffState.fileA = null; diffState.nameA = '';
+  try {
+    showDiffResult(diffData(aObj, bObj), aObj, bObj, aName, bName);
+  } catch (err) {
     const body = $('diffBody');
-    if (!body) { diffState.fileA = null; return; }
-    body.innerHTML = '<div class="diff-sum">A：' + esc(diffState.nameA) + '　→　B：' + esc(name) + '</div><div id="diffBodyInner"></div>';
-    renderDiffResult($('diffBodyInner'), diffData(diffState.fileA, obj), false);
-    diffState.fileA = null;
-  });
+    if (body) body.innerHTML = '<div class="diff-row del">对比出错：' + esc(err.message) + '</div>';
+  }
+}
+$('diffFileInput').onchange = e => {
+  const files = Array.from(e.target.files || []);
+  e.target.value = '';
+  if (!files.length) return;
+  const finishB = (bObj, bName) => showTwoFileDiff(diffState.fileA, diffState.nameA, bObj, bName);
+  if (files.length >= 2) {
+    // 一次选了两个：第一个 = A（旧），第二个 = B（新）
+    readDiffFile(files[0], (aObj, aName) => {
+      diffState.fileA = aObj; diffState.nameA = aName;
+      readDiffFile(files[1], finishB);
+    });
+    return;
+  }
+  if (!diffState.fileA) {
+    // 第一步：选定文件 A
+    readDiffFile(files[0], (aObj, aName) => {
+      diffState.fileA = aObj; diffState.nameA = aName;
+      const body = $('diffBody');
+      if (!body) return;
+      body.innerHTML = '<div class="diff-sum">已选文件 A：<b>' + esc(aName) + '</b></div>' +
+        '<div class="empty">请再选择文件 B（对比目标）。<br><br>' +
+        '<button id="dBtnPickB" class="primary">选择文件 B…</button></div>';
+      $('dBtnPickB').onclick = () => {
+        const inp = $('diffFileInput');
+        inp.value = '';
+        inp.click();
+      };
+    });
+  } else {
+    // 第二步：选定文件 B，立即对比
+    readDiffFile(files[0], finishB);
+  }
 };
 $('btnUndo').onclick = undo;
 $('btnRedo').onclick = redo;
@@ -2859,6 +3187,9 @@ $('layerMenu').querySelectorAll('[data-layer]').forEach(chk => {
     render();
   });
 });
+$('btnCopy').onclick = () => doCopy(false);
+$('btnCopyFloor').onclick = () => doCopy(true);
+$('btnPaste').onclick = doPaste;
 $('btnDelete').onclick = deleteSelection;
 $('panelToggle').onclick = () => $('panel').classList.toggle('open');
 $('panelClose').onclick = () => $('panel').classList.remove('open');
@@ -2888,6 +3219,167 @@ $('zoomHome').onclick = () => {
 
 $('polyTypeSel').innerHTML = POLY_TYPES.map(t => '<option value="' + t + '">' + polyTypeName(t) + '</option>').join('');
 
+// ============================== 复制 / 粘贴 ==============================
+// 场景：多层楼同位置复制（1 楼轮廓画好 → 复制 → 切 2 楼 → 粘贴，坐标不变）。
+// 剪贴板保存实体克隆；粘贴到当前层时修正 floor 字段并重映射节点引用。
+const clip = { items: [], srcFloor: '', count: 0 };
+
+function clipMsg(m) { $('stHover').textContent = m; }
+
+function collectNodeItems(d, niList, withEdges) {
+  const items = [];
+  const seenLab = new Set(), seenPoi = new Set();
+  niList.forEach(ni => {
+    items.push({ k: 'node', old: ni, v: d.nodes[ni].slice() });
+    const lab = links.nodeLabel.get(ni);
+    if (lab) {
+      const key = lab.fi * 1e7 + lab.li;
+      if (!seenLab.has(key)) {
+        seenLab.add(key);
+        items.push({ k: 'label', v: Object.assign({}, d.floors[lab.fi].labels[lab.li]) });
+      }
+    }
+    d.pois.forEach((p, pi) => {
+      if (p.i === ni && !seenPoi.has(pi)) {
+        seenPoi.add(pi);
+        items.push({ k: 'poi', oldNode: ni, v: Object.assign({}, p) });
+      }
+    });
+  });
+  if (withEdges && niList.length > 1) {
+    const set = new Set(niList);
+    d.edges.forEach(e => {
+      if (set.has(e[0]) && set.has(e[1])) items.push({ k: 'edge', aOld: e[0], bOld: e[1], v: e.slice() });
+    });
+  }
+  return items;
+}
+
+function doCopy(wholeFloor) {
+  const d = state.data;
+  if (!d) return;
+  const items = [];
+  const sel = state.sel;
+  let msg = '';
+  if (wholeFloor) {
+    const fi = curFloorIdx(), floor = d.floors[fi];
+    if (!floor) return;
+    floor.polys.forEach(po => items.push({ k: 'poly', v: { t: po.t, n: po.n, p: po.p.slice() } }));
+    (floor.labels || []).forEach(l => items.push({ k: 'label', v: Object.assign({}, l) }));
+    const niList = [];
+    d.nodes.forEach((n, ni) => { if (n[2] === fi) niList.push(ni); });
+    const set = new Set(niList);
+    niList.forEach(ni => items.push({ k: 'node', old: ni, v: d.nodes[ni].slice() }));
+    d.pois.forEach(p => { if (p.f === floor.id) items.push({ k: 'poi', oldNode: p.i, v: Object.assign({}, p) }); });
+    d.edges.forEach(e => {
+      if (set.has(e[0]) && set.has(e[1])) items.push({ k: 'edge', aOld: e[0], bOld: e[1], v: e.slice() });
+    });
+    msg = '已复制本层全部 ' + items.length + ' 个实体（' + state.floorId + '）';
+  } else if (state.multi && state.multi.length) {
+    items.push(...collectNodeItems(d, state.multi.slice(), true));
+    msg = '已复制 ' + state.multi.length + ' 个节点及其关联实体（共 ' + items.length + ' 项）';
+  } else if (sel && sel.type === 'node') {
+    items.push(...collectNodeItems(d, [sel.ni], false));
+    msg = '已复制节点 #' + sel.ni + ' 及关联实体（共 ' + items.length + ' 项）';
+  } else if (sel && sel.type === 'poly') {
+    const po = d.floors[sel.fi].polys[sel.pi];
+    if (po) items.push({ k: 'poly', v: { t: po.t, n: po.n, p: po.p.slice() } });
+    msg = '已复制多边形' + (po && po.n ? '「' + po.n + '」' : '') + '（1 项）';
+  } else if (sel && sel.type === 'label') {
+    const lb = d.floors[sel.fi].labels[sel.li];
+    if (lb) items.push({ k: 'label', v: Object.assign({}, lb) });
+    const ni = links.labelNode.get(sel.fi * 1e7 + sel.li);
+    if (ni !== undefined) items.push(...collectNodeItems(d, [ni], false).filter(x => x.k === 'node'));
+    msg = '已复制标签「' + (lb ? lb.n : '') + '」（' + items.length + ' 项）';
+  } else if (sel && sel.type === 'poi') {
+    const p = d.pois[sel.pi];
+    if (p) items.push({ k: 'poi', oldNode: p.i, v: Object.assign({}, p) });
+    if (p && p.i >= 0 && p.i < d.nodes.length) items.push(...collectNodeItems(d, [p.i], false).filter(x => x.k === 'node'));
+    msg = '已复制兴趣点「' + (p ? p.n : '') + '」（' + items.length + ' 项）';
+  } else if (sel && sel.type === 'edge') {
+    const e = d.edges[sel.ei];
+    if (e) items.push(...collectNodeItems(d, [e[0], e[1]].filter(ni => ni >= 0 && ni < d.nodes.length), true));
+    msg = '已复制边及其端点（共 ' + items.length + ' 项）';
+  } else {
+    // 无选中：复制本层全部多边形（轮廓包）——多层楼复制的主场景
+    const fi = curFloorIdx(), floor = d.floors[fi];
+    if (!floor) return;
+    floor.polys.forEach(po => items.push({ k: 'poly', v: { t: po.t, n: po.n, p: po.p.slice() } }));
+    msg = '已复制本层 ' + items.length + ' 个多边形（轮廓，来自 ' + state.floorId + '）';
+  }
+  if (!items.length) { clipMsg('没有可复制的内容'); return; }
+  clip.items = items;
+  clip.srcFloor = state.floorId;
+  clip.count = items.length;
+  clipMsg(msg + '，切到目标楼层后按 Ctrl+V 粘贴到同样位置');
+}
+
+function doPaste() {
+  const d = state.data;
+  if (!d) { clipMsg('请先导入数据'); return; }
+  if (!clip.items.length) { clipMsg('剪贴板为空，请先复制'); return; }
+  const fi = curFloorIdx();
+  if (fi < 0) return;
+  const floor = d.floors[fi];
+  const patches = [];
+  const nodeNew = new Map();
+  let cnt = 0;
+  clip.items.forEach(it => { if (it.k === 'node') nodeNew.set(it.old, d.nodes.length + cnt++); });
+  let nOff = 0, pOff = 0, lOff = 0, poiOff = 0, eOff = 0;
+  let firstPoly = null, firstLabel = null, firstPoi = null;
+  const pastedNodes = [];
+  clip.items.forEach(it => {
+    if (it.k === 'node') {
+      const v = it.v.slice();
+      v[2] = fi;
+      pastedNodes.push(d.nodes.length + nOff);
+      patches.push(insPatch(d.nodes, d.nodes.length + nOff, [v]));
+      nOff++;
+    } else if (it.k === 'poly') {
+      if (firstPoly === null) firstPoly = floor.polys.length + pOff;
+      patches.push(insPatch(floor.polys, floor.polys.length + pOff, [cloneData(it.v)]));
+      pOff++;
+    } else if (it.k === 'label') {
+      if (firstLabel === null) firstLabel = floor.labels.length + lOff;
+      patches.push(insPatch(floor.labels, floor.labels.length + lOff, [cloneData(it.v)]));
+      lOff++;
+    } else if (it.k === 'poi') {
+      const v = cloneData(it.v);
+      v.f = state.floorId;
+      v.i = (it.oldNode !== undefined && it.oldNode >= 0 && nodeNew.has(it.oldNode)) ? nodeNew.get(it.oldNode) : -1;
+      if (firstPoi === null) firstPoi = d.pois.length + poiOff;
+      patches.push(insPatch(d.pois, d.pois.length + poiOff, [v]));
+      poiOff++;
+    } else if (it.k === 'edge') {
+      const a = nodeNew.has(it.aOld) ? nodeNew.get(it.aOld) : -1;
+      const b = nodeNew.has(it.bOld) ? nodeNew.get(it.bOld) : -1;
+      if (a >= 0 && b >= 0) {
+        patches.push(insPatch(d.edges, d.edges.length + eOff, [[a, b, it.v[2], it.v[3]]]));
+        eOff++;
+      }
+    }
+  });
+  // Q2：多边形变动后重算 bounds —— withDerive 在几何应用后再算派生值
+  const cmd = pOff > 0 ? withDerive(patches, () => recalcBoundsPatch(fi)) : patches;
+  if (!cmd.length) { clipMsg('没有可粘贴的内容'); return; }
+  pushCmd('粘贴 ' + clip.count + ' 项到 ' + state.floorId, cmd);
+  // 选中粘贴结果，便于立即微调
+  if (pastedNodes.length) {
+    state.multi = pastedNodes.length > 1 ? pastedNodes.slice() : null;
+    state.sel = { type: 'node', ni: pastedNodes[pastedNodes.length - 1] };
+  } else if (firstPoly !== null) {
+    state.sel = { type: 'poly', fi, pi: firstPoly, vertex: null };
+  } else if (firstLabel !== null) {
+    state.sel = { type: 'label', fi, li: firstLabel };
+  } else if (firstPoi !== null) {
+    state.sel = { type: 'poi', pi: firstPoi };
+  }
+  rebuildLinks();
+  renderPropPanel();
+  render();
+  clipMsg('已粘贴 ' + clip.count + ' 项到 ' + state.floorId + '（位置不变）');
+}
+
 // ============================== 键盘 ==============================
 window.addEventListener('keydown', e => {
   const tag = e.target.tagName;
@@ -2912,6 +3404,10 @@ window.addEventListener('keydown', e => {
     undo(); e.preventDefault();
   } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
     redo(); e.preventDefault();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
+    doCopy(false); e.preventDefault();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'v') {
+    doPaste(); e.preventDefault();
   } else if (e.key === 'Escape') {
     if ($('layerMenu').open) { $('layerMenu').open = false; }
     else if ($('panel').classList.contains('open')) { $('panel').classList.remove('open'); }
