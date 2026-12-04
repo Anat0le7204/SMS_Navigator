@@ -138,7 +138,7 @@ planning ──[开始导航]──▶ navigating ──[上一步/下一步]─
 
 ## 9. 手机端路线预览
 
-窄屏（`max-width:760px`，或高度 ≤520px 的横屏设备）在算路完成后进入预览形态，桌面端不启用。
+窄屏（`max-width:760px`，或高度 ≤520px 的横屏设备）首页为「上半屏地图 + 下半屏操作」，点摘要卡的「查看路线」后进入预览形态，桌面端不启用。
 
 ```
 body.m-previewing
@@ -153,4 +153,4 @@ body.m-previewing
 - 展开 / 收起由按钮、`mGrab` 拖拽（Pointer Events + `touch-action:none`）或点击步骤触发；`.m-detail` 折叠时 `visibility:hidden`，不会进入 Tab 序。
 - 概览的距离 / 时长 / 标签由 `routeDistance()`、`routeMinutes()`、`routeMetaItems()` 生成，与桌面摘要共用，避免两套估算。
 - 取景：`previewInsets()` 返回顶部起终点条、楼层栏、底部抽屉占用的像素；`fitRouteOnFloor()` 只取当前楼层的路线段包围盒（各层共用平面坐标，跨层合并会把当前层路线挤扁），`fitStepPreview()` 在点步骤时聚焦单段。`fitBounds()` 在预览态默认使用这些留白。
-- 进入 / 退出：手机端 `computeRoute()` 成功后自动 `openPreview()`；返回键 `closePreview()` 回到规划面板，摘要卡的「查看路线预览」可再次进入。开始导航先收起预览，`navFromPreview` 记录来源，结束导航后回到预览。跨断点缩放时自动进入 / 退出预览并重新取景。
+- 进入 / 退出：手机端 `computeRoute()` 成功后停留在首页（上半屏地图、下半屏起终点与「查看路线 / 开始导航」），点「查看路线」才 `openPreview()`；已在预览中重新算路时保持预览。返回键 `closePreview()` 回到首页。开始导航先收起预览，`navFromPreview` 记录来源，结束导航后回到预览。跨断点缩放时自动退出预览并重新取景。
