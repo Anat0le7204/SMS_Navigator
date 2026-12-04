@@ -112,7 +112,9 @@
 /* 手机端首页：上半屏地图，下半屏操作（搜索 + 摘要按钮） */
 @media (max-width:760px), (max-height:520px) and (max-width:1000px){
   .app{height:100vh;height:100dvh;overflow:hidden}
-  .panel{flex:1 1 auto;min-height:0;overflow-y:auto;border-bottom:0}
+  /* 手机首页：操作栏按内容高度贴底，地图占满其余空间 */
+  .panel{flex:0 0 auto;min-height:0;border-bottom:0;
+    padding-bottom:calc(14px + env(safe-area-inset-bottom))}
   .brand{padding:12px 18px 8px}
   .logo{width:36px;height:36px;border-radius:10px}
   .brand h1{font-size:15px}
