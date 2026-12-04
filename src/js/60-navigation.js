@@ -193,7 +193,6 @@ function exitNavigation(silent){
   if(!silent){
     state.activeStep = -1;
     updateRailDots();
-    updateFloorHeader();
     if(fromPreview && isPhoneLayout() && state.route){
       openPreview({fit:true});
     } else {

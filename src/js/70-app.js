@@ -7,12 +7,12 @@ function computeRoute(opts){
   if(!state.start || !state.end){
     state.route = null; state.activeStep = -1;
     closePreview(true);
-    renderSummary(); renderRoute(); renderRail(); updateFloorHeader(); return;
+    renderSummary(); renderRoute(); renderRail(); return;
   }
   if(state.start.i === state.end.i){
     state.route = null; state.activeStep = -1;
     closePreview(true);
-    renderSummary(); renderRoute(); updateRailDots(); updateFloorHeader();
+    renderSummary(); renderRoute(); updateRailDots();
     toast("起点和终点相同，请更换其中一个");
     return;
   }
@@ -29,7 +29,7 @@ function computeRoute(opts){
   state.route = buildRoute(res, state.start, state.end);
   state.activeStep = -1;
   state.floor = state.route.floors[0];
-  renderSummary(); renderFloor(); renderRoute(); renderRail(); updateFloorHeader();
+  renderSummary(); renderFloor(); renderRoute(); renderRail();
   // 手机端默认停留在首页；只有从路线预览里重新算路时才保持预览（桌面端不启用）
   if(isPhoneLayout() && wasPreview){
     openPreview({fit:true});
@@ -172,13 +172,12 @@ function init(){
   state.floor = "L1";
   renderFloor();
   fitFloor("L1");
-  updateFloorHeader();
   updateRailDots();
 
   const params = new URLSearchParams(location.search);
   const qf = params.get("f");
   if(qf && FLOOR_BY_ID.has(qf)){
-    state.floor = qf; renderFloor(); renderRail(); updateFloorHeader();
+    state.floor = qf; renderFloor(); renderRail();
     const z = parseFloat(params.get("z") || "0");
     if(z > 0){
       const cx = parseFloat(params.get("cx") || "0"), cy = parseFloat(params.get("cy") || "0");

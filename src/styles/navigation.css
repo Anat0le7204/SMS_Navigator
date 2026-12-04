@@ -7,7 +7,6 @@ body.navigating .map-wrap{position:fixed;inset:0;height:100vh;width:100vw;z-inde
 body.navigating .rail,
 body.navigating .legend{display:none}
 body.navigating .map-head{display:flex;left:auto;right:18px;top:16px;width:auto}
-body.navigating .floor-title,
 body.navigating #fitFloor,
 body.navigating #fitRoute{display:none}
 body.navigating .compass-btn:not(.on):not(.disabled){background:rgba(255,255,255,.97)}

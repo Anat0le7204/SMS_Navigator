@@ -13,12 +13,8 @@ body.map-dragging,body.map-dragging *{-webkit-user-select:none;-moz-user-select:
 #map.picking{cursor:crosshair}
 #map.dragging{cursor:grabbing}
 
-.map-head{position:absolute;left:74px;right:18px;top:16px;display:flex;justify-content:space-between;
+.map-head{position:absolute;left:74px;right:18px;top:16px;display:flex;justify-content:flex-end;
   align-items:flex-start;gap:10px;pointer-events:none;z-index:4}
-.floor-title{background:rgba(255,255,255,.97);border:1px solid var(--line);
-  border-radius:12px;padding:8px 13px;box-shadow:var(--shadow);pointer-events:auto}
-.floor-title b{font-size:15px;letter-spacing:.2px}
-.floor-title span{font-size:11.5px;color:var(--muted);margin-left:7px}
 .head-actions{display:flex;gap:7px;pointer-events:auto}
 .ghost{height:32px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.97);
   font-size:11.5px;color:#4b5563;cursor:pointer;display:flex;align-items:center;gap:5px;
@@ -95,14 +91,9 @@ body.map-dragging,body.map-dragging *{-webkit-user-select:none;-moz-user-select:
 @media (max-width:980px){
   .map-wrap{height:62vh;flex:none}
   .map-head{left:12px;right:12px;top:10px}
-  .floor-title{padding:6px 10px;max-width:64vw}
-  .floor-title b{font-size:13px}
-  .floor-title span{font-size:10px;margin-left:5px}
-  .floor-title span,#floorBuildings{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:inline-block;max-width:46vw;vertical-align:bottom}
   .ghost{height:28px;padding:0 8px;font-size:10.5px}
   .head-actions .btn-label{display:none}
   .head-actions .compass-btn{padding:0 7px}
-  .floor-title{max-width:52vw}
   .rail{left:12px;right:12px;top:56px;bottom:auto;width:auto;height:42px;flex-direction:row;
     overflow-x:auto;overflow-y:hidden;padding:5px 6px;gap:2px;border-radius:12px}
   .rail button{height:30px;min-width:40px;flex:0 0 auto}
@@ -122,9 +113,6 @@ body.map-dragging,body.map-dragging *{-webkit-user-select:none;-moz-user-select:
 @media (min-width:981px){
   .map-wrap{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}
   .map-head{left:440px}
-  .floor-title{min-width:0;overflow:hidden}
-  .floor-title span{display:inline-block;max-width:calc(100vw - 780px);
-    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
   .rail{left:18px;right:auto;top:auto;bottom:18px;width:auto;height:42px;
     display:flex;flex-direction:row;max-width:calc(100% - 36px);
     overflow-x:auto;overflow-y:hidden;padding:5px 6px;gap:2px;border-radius:12px}

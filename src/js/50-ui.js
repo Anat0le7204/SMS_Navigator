@@ -118,7 +118,6 @@ function focusStep(i, opts){
   if(navMode) renderNav();
   updateMobileActiveStep();
   updateRailDots();
-  updateFloorHeader();
 }
 
 /* ============================== 楼层栏 ============================== */
@@ -136,7 +135,7 @@ function renderRail(){
     b.addEventListener("click", ()=>{
       state.floor = fid;
       state.activeStep = -1;
-      renderFloor(); renderRoute(); renderRail(); updateFloorHeader();
+      renderFloor(); renderRoute(); renderRail();
       // 预览态下切换楼层：优先把该层的路线段放进可视区，而不是整层平面
       if(state.preview.open && state.route && state.route.floors.includes(fid)){
         fitRouteOnFloor(fid, previewInsets());
@@ -169,21 +168,6 @@ function updateRailDots(){
       }
     }
   });
-}
-
-function updateFloorHeader(){
-  const f = FLOOR_BY_ID.get(state.floor);
-  $("floorName").textContent = f.name;
-  const parts = [];
-  const b = (f.id === "L1" || f.id === "ground" || f.id === "B1") ? "" : floorBuildings(f);
-  if(b) parts.push(b);
-  if(f.id === "L1") parts.push("校园地面层");
-  if(f.note) parts.push(f.note);
-  if(state.route && state.route.floors.includes(f.id)){
-    const idx = state.route.floors.indexOf(f.id);
-    parts.push(`路线第 ${idx+1} 段`);
-  }
-  $("floorBuildings").textContent = parts.join(" · ");
 }
 
 /* ============================== 搜索 ============================== */

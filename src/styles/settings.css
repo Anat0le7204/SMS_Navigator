@@ -72,8 +72,6 @@ body.settings-open{overflow:hidden}
 }
 @media (max-width:360px){
   .map-head{gap:6px}
-  .floor-title{max-width:31vw;padding:5px 7px}
-  .floor-title span{max-width:27vw}
   .head-actions{gap:4px}
   .head-actions .ghost{padding:0 6px}
   .head-actions .feedback-btn .btn-label{font-size:10.5px}
