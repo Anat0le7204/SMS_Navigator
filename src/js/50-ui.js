@@ -61,50 +61,25 @@ function renderSummary(){
   const meta = routeMetaItems(r);
   const d = routeDistance(r);
   summaryEl.innerHTML = `
-    <div class="sum-top">
-      <div class="sum-num">${d.num}<small>${d.unit}</small></div>
-      <div class="sum-time">约 ${minutes} 分钟</div>
+    <div class="sum-info">
+      <div class="sum-top">
+        <div class="sum-num">${d.num}<small>${d.unit}</small></div>
+        <div class="sum-time">约 ${minutes} 分钟</div>
+      </div>
+      <div class="sum-meta">${meta.map(x=>`<span>${esc(x)}</span>`).join("")}</div>
+      <div class="sum-route">${floorBadges}</div>
     </div>
-    <div class="sum-meta">${meta.map(x=>`<span>${esc(x)}</span>`).join("")}</div>
-    <div class="sum-route">${floorBadges}</div>
-    <button class="start-nav" data-start-nav>
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.54.84l10-6.5a1 1 0 0 0 0-1.68l-10-6.5A1 1 0 0 0 8 5.5z"/></svg>
-      开始导航
-    </button>
-    <button class="sum-detail" data-open-preview type="button">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M8 12h8M8 9h5M8 15h4"/></svg>
-      查看路线预览
-    </button>`;
+    <div class="sum-actions">
+      <button class="sum-detail" data-open-preview type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M8 12h8M8 9h5M8 15h4"/></svg>
+        查看路线
+      </button>
+      <button class="start-nav" data-start-nav>
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.54.84l10-6.5a1 1 0 0 0 0-1.68l-10-6.5A1 1 0 0 0 8 5.5z"/></svg>
+        开始导航
+      </button>
+    </div>`;
   summaryEl.classList.add("show");
-}
-
-function renderSteps(){
-  if(!state.route){
-    stepsEl.innerHTML = `<div class="steps-empty"><b>输入起点与终点</b>可搜索教室编号（如 D202）、功能室或校门，也可以点击右侧地图选点。</div>`;
-    return;
-  }
-  let html = "";
-  let lastFloor = null;
-  state.route.steps.forEach((st,i)=>{
-    if(st.floor !== lastFloor){
-      const f = FLOOR_BY_ID.get(st.floor);
-      const b = (f.id === "L1" || f.id === "ground" || f.id === "B1") ? "" : floorBuildings(f);
-      const extra = f.id === "L1" ? "校园地面层" : f.note;
-      html += `<div class="group-head">${esc(f.name)}${b ? " · " + esc(b) : ""}${extra ? " · " + esc(extra) : ""}</div>`;
-      lastFloor = st.floor;
-    }
-    const icon = ICON[st.icon] || ICON.straight;
-    const distTxt = st.dist != null ? `<b>${Math.max(1,Math.round(st.dist))}</b> 米` : (st.type === "vertical" ? "换层" : st.type === "entry" ? "出入" : "");
-    html += `<button class="step ${st.type === "vertical" ? "vertical" : ""} ${i === state.activeStep ? "active" : ""}" data-i="${i}">
-      <span class="s-ico">${icon}</span>
-      <span class="s-body"><span class="s-text">${esc(st.text)}</span>${st.sub ? `<span class="s-sub">${esc(st.sub)}</span>` : ""}</span>
-      <span class="s-dist">${distTxt}<i>${esc(st.floorName || "")}</i></span>
-    </button>`;
-  });
-  stepsEl.innerHTML = html;
-  stepsEl.querySelectorAll(".step").forEach(btn=>{
-    btn.addEventListener("click", ()=>focusStep(+btn.dataset.i));
-  });
 }
 
 function focusStep(i, opts){
@@ -140,14 +115,7 @@ function focusStep(i, opts){
     renderActiveStep();
   }
   if(navMode || previewMode) renderActiveStep();
-  if(navMode){
-    renderNav();
-  } else {
-    renderSteps();
-    // 预览态下面板是 display:none，滚动它没有意义，也会把页面带跑
-    const activeBtn = stepsEl.querySelector(".step.active");
-    if(activeBtn && !state.preview.open) activeBtn.scrollIntoView({block:"nearest", behavior:"smooth"});
-  }
+  if(navMode) renderNav();
   updateMobileActiveStep();
   updateRailDots();
   updateFloorHeader();
@@ -175,7 +143,6 @@ function renderRail(){
       } else {
         fitFloor();
       }
-      renderSteps();
       updateMobileActiveStep();
     });
     railEl.appendChild(b);
@@ -313,7 +280,7 @@ function choosePoi(p){
     state.end = p; endInput.value = val;
   }
   suggestEl.classList.remove("show");
-  computeRoute({preview:true});
+  computeRoute();
 }
 
 function onInput(e, field){

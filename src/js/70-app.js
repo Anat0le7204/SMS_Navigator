@@ -7,12 +7,12 @@ function computeRoute(opts){
   if(!state.start || !state.end){
     state.route = null; state.activeStep = -1;
     closePreview(true);
-    renderSummary(); renderSteps(); renderRoute(); renderRail(); updateFloorHeader(); return;
+    renderSummary(); renderRoute(); renderRail(); updateFloorHeader(); return;
   }
   if(state.start.i === state.end.i){
     state.route = null; state.activeStep = -1;
     closePreview(true);
-    renderSummary(); renderSteps(); renderRoute(); updateRailDots(); updateFloorHeader();
+    renderSummary(); renderRoute(); updateRailDots(); updateFloorHeader();
     toast("起点和终点相同，请更换其中一个");
     return;
   }
@@ -20,7 +20,7 @@ function computeRoute(opts){
   if(!res){
     state.route = null;
     closePreview(true);
-    renderSummary(); renderSteps(); renderRoute(); updateRailDots();
+    renderSummary(); renderRoute(); updateRailDots();
     noRouteEl.classList.add("show");
     setTimeout(()=>noRouteEl.classList.remove("show"), 3200);
     toast(state.useTeachingLift ? "两地之间暂无可达路线" : "楼梯方案不可达，可尝试开启教学楼电梯");
@@ -29,9 +29,9 @@ function computeRoute(opts){
   state.route = buildRoute(res, state.start, state.end);
   state.activeStep = -1;
   state.floor = state.route.floors[0];
-  renderSummary(); renderSteps(); renderFloor(); renderRoute(); renderRail(); updateFloorHeader();
-  // 手机端：算路完成后进入路线预览（已在预览中则保持；桌面端不启用）
-  if(isPhoneLayout() && (wasPreview || opts.preview)){
+  renderSummary(); renderFloor(); renderRoute(); renderRail(); updateFloorHeader();
+  // 手机端默认停留在首页；只有从路线预览里重新算路时才保持预览（桌面端不启用）
+  if(isPhoneLayout() && wasPreview){
     openPreview({fit:true});
   } else {
     fitRoute();
@@ -99,7 +99,7 @@ function handlePick(e){
   if(state.pick === "start"){ state.start = p; startInput.value = p.n; }
   else { state.end = p; endInput.value = p.n; }
   setPick(null);
-  computeRoute({preview:true});
+  computeRoute();
 }
 
 /* ============================== 教学楼电梯偏好 ============================== */
@@ -143,19 +143,6 @@ $("fitFloor").addEventListener("click", ()=>fitFloor());
 $("fitRoute").addEventListener("click", ()=>fitRoute());
 $("teachingLiftToggle").addEventListener("click", ()=>setTeachingLift(!state.useTeachingLift));
 
-document.getElementById("quick").addEventListener("click", e=>{
-  const btn = e.target.closest(".chip");
-  if(!btn) return;
-  const q = btn.dataset.q;
-  const list = searchPois(q, 1);
-  if(!list.length){ toast("未找到 " + q); return; }
-  const p = list[0];
-  if(!state.start){ state.start = p; startInput.value = p.n; }
-  else { state.end = p; endInput.value = p.n; }
-  activeField = state.start ? "end" : "start";
-  computeRoute({preview:true});
-});
-
 if(window.ResizeObserver){
   // 面板显隐、窗口缩放都会改变地图尺寸，统一失效尺寸缓存
   new ResizeObserver(()=>invalidateViewport()).observe(mapEl);
@@ -185,7 +172,6 @@ function init(){
   state.floor = "L1";
   renderFloor();
   fitFloor("L1");
-  renderSteps();
   updateFloorHeader();
   updateRailDots();
 
@@ -214,7 +200,7 @@ function init(){
   if(pe){ const p = searchPois(pe, 1)[0]; if(p){ state.end = p; } }
   startInput.value = state.start ? state.start.n : "";
   endInput.value = state.end ? state.end.n : "";
-  if(state.start && state.end) computeRoute({preview:true});
+  if(state.start && state.end) computeRoute();
   // 调试：?nav=1 直接进入导航模式（便于自动化测试与真机截图）
   if(params.get("nav") === "1" && state.route) startNavigation();
 }

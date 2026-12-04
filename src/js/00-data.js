@@ -56,7 +56,7 @@ const state = {
 const $ = id => document.getElementById(id);
 const mapEl = $("map"), world = $("world"), floorLayer = $("floorLayer"),
       routeLayer = $("routeLayer"), markerLayer = $("markerLayer"),
-      stepsEl = $("steps"), summaryEl = $("summary"), railEl = $("rail"),
+      summaryEl = $("summary"), railEl = $("rail"),
       startInput = $("startInput"), endInput = $("endInput"),
       suggestEl = $("suggest"), toastEl = $("toast"), tipEl = $("tip"),
       pickHint = $("pickHint"), noRouteEl = $("noRoute");

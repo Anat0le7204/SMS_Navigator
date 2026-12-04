@@ -192,7 +192,6 @@ function exitNavigation(silent){
   updateCompassNeedle();
   if(!silent){
     state.activeStep = -1;
-    renderSteps();
     updateRailDots();
     updateFloorHeader();
     if(fromPreview && isPhoneLayout() && state.route){

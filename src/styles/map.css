@@ -112,3 +112,8 @@ body.map-dragging,body.map-dragging *{-webkit-user-select:none;-moz-user-select:
   .zoom button{width:32px;height:30px}
 }
 
+
+/* 手机端首页：地图占上半屏，操作面板留在下半屏 */
+@media (max-width:760px), (max-height:520px) and (max-width:1000px){
+  .map-wrap{order:-1;height:50vh;height:50dvh;flex:none}
+}
