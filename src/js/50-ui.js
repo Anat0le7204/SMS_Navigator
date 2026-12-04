@@ -224,39 +224,102 @@ function searchPois(q, limit=9){
   return scored.slice(0, limit).map(x=>x[1]);
 }
 
+// 起点推荐：数据中存在的校门（目前为南门 / 东门）
+const GATE_NAMES = ["南门", "东门", "西门", "北门"];
+const GATE_PLACES = GATE_NAMES
+  .map(name => POIS.find(p => p.n === name))
+  .filter(Boolean)
+  .map(p => ({ q: p.n, label: p.n }));
+
+let pickerGrade = CLASS_GRADE_ORDER[0];
+
+function gateSectionHtml(){
+  return `<div class="sg-quick"><div class="sg-head">推荐校门</div><div class="sg-chips">${
+    GATE_PLACES.map(p=>`<button class="sg-chip" type="button" data-q="${esc(p.q)}">${esc(p.label)}</button>`).join("")
+  }</div></div>`;
+}
+
+function classOptionsHtml(grade){
+  return `<option value="">选择班级</option>${(CLASS_ROOMS[grade] || []).map(c =>
+    `<option value="${esc(c.num)}">${c.no} 班</option>`
+  ).join("")}`;
+}
+
+function classPickerHtml(){
+  if(!CLASS_GRADE_ORDER.includes(pickerGrade)) pickerGrade = CLASS_GRADE_ORDER[0];
+  return `<div class="sg-quick sg-picker">
+    <div class="sg-head">选择年级与班级</div>
+    <div class="sg-selects">
+      <label>年级
+        <select class="sg-select" id="sgGrade">${CLASS_GRADE_ORDER.map(g =>
+          `<option value="${g}"${g === pickerGrade ? " selected" : ""}>${g}</option>`
+        ).join("")}</select>
+      </label>
+      <label>班级
+        <select class="sg-select" id="sgClass">${classOptionsHtml(pickerGrade)}</select>
+      </label>
+    </div>
+  </div>`;
+}
+
+function bindQuickPlaces(){
+  suggestEl.querySelectorAll(".sg-chip").forEach(el=>{
+    el.addEventListener("mousedown", e=>{
+      e.preventDefault();
+      const p = searchPois(el.dataset.q, 1)[0];
+      if(p) choosePoi(p); else toast("未找到 " + el.dataset.q);
+    });
+  });
+
+  const gradeSel = suggestEl.querySelector("#sgGrade");
+  const classSel = suggestEl.querySelector("#sgClass");
+  if(!gradeSel || !classSel) return;
+  gradeSel.addEventListener("change", ()=>{
+    pickerGrade = gradeSel.value;
+    classSel.innerHTML = classOptionsHtml(pickerGrade);
+  });
+  classSel.addEventListener("change", ()=>{
+    const item = (CLASS_ROOMS[pickerGrade] || []).find(c => c.num === classSel.value);
+    if(item) choosePoi(item.poi);
+  });
+}
+
 function renderSuggest(q){
-  const list = searchPois(q);
+  q = q || "";
+  const hasQuery = !!q.trim();
+  const list = hasQuery ? searchPois(q) : [];
   sugList = list;
   sugIndex = -1;
-  if(!q.trim()){
-    suggestEl.classList.remove("show");
-    return;
-  }
-  if(!list.length){
+
+  const quick = activeField === "start" ? gateSectionHtml() : classPickerHtml();
+  let html = quick;
+
+  if(hasQuery && !list.length){
     const near = matchUnmappedRooms(q);
     const note = near.length
       ? `<div class="sg-note">目录中有：${near.map(r => `${esc(r.name)} ${esc(r.num)}`).join("、")}<br>该房间暂无地图位置，无法规划路线</div>`
       : "";
-    suggestEl.innerHTML = `<div class="sg-none">没有找到「${esc(q)}」，试试 D202、形体室、南门</div>${note}`;
-    suggestEl.classList.add("show");
-    return;
+    html += `<div class="sg-none">没有找到「${esc(q)}」，试试 D202、形体室、南门</div>${note}`;
+  } else if(hasQuery){
+    html += `<div class="sg-head">搜索结果</div>`;
+    list.forEach((p,i)=>{
+      const f = FLOOR_BY_ID.get(p.f);
+      const nameHtml = p.roomName
+        ? `${highlight(p.roomName, q)} <span class="sg-room">${esc(p.n)}</span>`
+        : highlight(p.n, q);
+      html += `<button class="sg-item" data-i="${i}">
+        <span class="sg-ico">${poiIcon(p.t)}</span>
+        <span class="sg-main">
+          <span class="sg-name">${nameHtml}</span>
+          <span class="sg-meta">${esc(f.name)}${p.b ? " · " + esc(p.b) : ""} · ${esc(p.roomCategory || p.t)}</span>
+        </span>
+      </button>`;
+    });
   }
-  let html = `<div class="sg-head">搜索结果</div>`;
-  list.forEach((p,i)=>{
-    const f = FLOOR_BY_ID.get(p.f);
-    const nameHtml = p.roomName
-      ? `${highlight(p.roomName, q)} <span class="sg-room">${esc(p.n)}</span>`
-      : highlight(p.n, q);
-    html += `<button class="sg-item" data-i="${i}">
-      <span class="sg-ico">${poiIcon(p.t)}</span>
-      <span class="sg-main">
-        <span class="sg-name">${nameHtml}</span>
-        <span class="sg-meta">${esc(f.name)}${p.b ? " · " + esc(p.b) : ""} · ${esc(p.roomCategory || p.t)}</span>
-      </span>
-    </button>`;
-  });
+
   suggestEl.innerHTML = html;
   suggestEl.classList.add("show");
+  bindQuickPlaces();
   suggestEl.querySelectorAll(".sg-item").forEach(el=>{
     el.addEventListener("mousedown", e=>{
       e.preventDefault();
@@ -293,7 +356,10 @@ function onInput(e, field){
 }
 
 function setupInput(input, field){
-  input.addEventListener("focus", ()=>{ activeField = field; });
+  input.addEventListener("focus", ()=>{
+    activeField = field;
+    renderSuggest(input.value);
+  });
   input.addEventListener("input", e=>onInput(e, field));
   input.addEventListener("keydown", e=>{
     if(!suggestEl.classList.contains("show")){

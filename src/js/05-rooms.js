@@ -40,6 +40,26 @@ for(const p of POIS){
   if(!cur || (!cur.t.includes("教室") && p.t.includes("教室"))) POI_BY_ROOM_NO.set(p.n, p);
 }
 
+// 年级 → 目录中可导航的班级教室（高一 / 高二），供终点下拉选择
+const CLASS_GRADE_ORDER = ["高一", "高二"];
+const CLASS_ROOMS = { "高一": [], "高二": [] };
+for(const r of ROOM_ENTRIES){
+  const m = r.name.match(/^(高一|高二)\s*[（(]?\s*(\d+)\s*[）)]?\s*班/);
+  if(!m) continue;
+  const poi = POI_BY_ROOM_NO.get(r.num);
+  if(!poi) continue;
+  CLASS_ROOMS[m[1]].push({
+    no: +m[2],
+    num: r.num,
+    name: r.name,
+    // 终点直接显示班级名，同时保留原 POI 的坐标与楼层
+    poi: Object.assign({}, poi, { n: r.name, roomName: r.name, roomCategory: r.category })
+  });
+}
+for(const g of CLASS_GRADE_ORDER){
+  CLASS_ROOMS[g].sort((a, b) => a.no - b.no);
+}
+
 // 查询命中房间目录时，返回对应 POI（带 roomName / roomCategory 供界面显示）
 function matchRoomPois(q, limit=6){
   const qc = normRoomKey(q);
