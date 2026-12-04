@@ -204,10 +204,14 @@ function searchPois(q, limit=9){
   if(!q) return [];
   const scored = [];
   // 房间目录命中：显示房间名与编号，选中后定位到对应房间（数据来自独立配置）
-  for(const c of matchRoomPois(q, limit)){
+  const roomHits = matchRoomPois(q, limit);
+  const roomNums = new Set(roomHits.map(c => c.poi.n));
+  for(const c of roomHits){
     scored.push([c.score + 10, c.poi]);
   }
   for(const p of POIS){
+    // 同一房间已经由目录命中展示，避免出现两条完全相同的搜索结果
+    if(roomNums.has(p.n)) continue;
     const n = p.key;
     let score = -1;
     if(n === q) score = 100;
@@ -218,14 +222,18 @@ function searchPois(q, limit=9){
     if(p.t.includes("教室")) score += 32;
     else if(p.t.includes("楼梯") || p.t.includes("电梯")) score -= 26;
     else if(p.t.includes("室外") || p.t.includes("出入口")) score += 4;
-    scored.push([score, p]);
+    const info = roomInfo(p.n);
+    const item = info
+      ? Object.assign({}, p, { roomName: info.name, roomCategory: info.category, display: `${info.num} ${info.name}` })
+      : p;
+    scored.push([score, item]);
   }
   scored.sort((a,b)=> b[0]-a[0] || a[1].n.length - b[1].n.length);
   return scored.slice(0, limit).map(x=>x[1]);
 }
 
 // 起点推荐：数据中存在的校门（目前为南门 / 东门）
-const GATE_NAMES = ["南门", "东门", "西门", "北门"];
+const GATE_NAMES = ["南门", "东门", "东北门", "南二门", "西门", "北门"];
 const GATE_PLACES = GATE_NAMES
   .map(name => POIS.find(p => p.n === name))
   .filter(Boolean)
@@ -334,9 +342,16 @@ function highlight(text, q){
   return esc(text.slice(0,i)) + "<mark>" + esc(text.slice(i,i+q.trim().length)) + "</mark>" + esc(text.slice(i+q.trim().length));
 }
 
+function poiLabel(p){
+  if(!p) return "";
+  if(p.display) return p.display;
+  const info = roomInfo(p.n);
+  return info ? `${info.num} ${info.name}` : p.n;
+}
+
 function choosePoi(p){
   if(!p) return;
-  const val = p.n;
+  const val = poiLabel(p);
   if(activeField === "start"){
     state.start = p; startInput.value = val;
   } else {
@@ -349,8 +364,8 @@ function choosePoi(p){
 function onInput(e, field){
   activeField = field;
   const v = e.target.value;
-  if(field === "start" && state.start && state.start.n !== v) state.start = null;
-  if(field === "end" && state.end && state.end.n !== v) state.end = null;
+  if(field === "start" && state.start && state.start.n !== v && poiLabel(state.start) !== v) state.start = null;
+  if(field === "end" && state.end && state.end.n !== v && poiLabel(state.end) !== v) state.end = null;
   renderSuggest(v);
   if(!v) computeRoute();
 }
@@ -358,7 +373,10 @@ function onInput(e, field){
 function setupInput(input, field){
   input.addEventListener("focus", ()=>{
     activeField = field;
-    renderSuggest(input.value);
+    const p = field === "start" ? state.start : state.end;
+    // 输入框显示「编号 名称」时，用编号/名称本身继续检索
+    const q = (p && (input.value === poiLabel(p) || input.value === p.n)) ? p.n : input.value;
+    renderSuggest(q);
   });
   input.addEventListener("input", e=>onInput(e, field));
   input.addEventListener("keydown", e=>{

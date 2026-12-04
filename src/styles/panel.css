@@ -115,6 +115,10 @@
   /* 手机首页：操作栏按内容高度贴底，地图占满其余空间 */
   .panel{flex:0 0 auto;min-height:0;border-bottom:0;
     padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  /* 手机端搜索建议：从输入框上方向上弹出，避免落到底部屏幕外 */
+  .suggest{left:18px;right:18px;top:auto;bottom:calc(100% + 6px);
+    max-height:min(42dvh,320px);border-radius:14px;
+    box-shadow:0 -12px 34px rgba(15,23,42,.16),0 2px 6px rgba(15,23,42,.06)}
   .brand{padding:12px 18px 8px}
   .logo{width:36px;height:36px;border-radius:10px}
   .brand h1{font-size:15px}

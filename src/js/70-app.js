@@ -132,8 +132,8 @@ $("pickEnd").addEventListener("click", ()=>setPick(state.pick === "end" ? null :
 $("swapBtn").addEventListener("click", ()=>{
   const s = state.start, e = state.end;
   state.start = e; state.end = s;
-  startInput.value = e ? e.n : "";
-  endInput.value = s ? s.n : "";
+  startInput.value = e ? poiLabel(e) : "";
+  endInput.value = s ? poiLabel(s) : "";
   computeRoute();
 });
 $("zoomIn").addEventListener("click", ()=>zoomAt(1.35));
@@ -198,8 +198,8 @@ function init(){
   const ps = params.get("start"), pe = params.get("end");
   if(ps){ const p = searchPois(ps, 1)[0]; if(p){ state.start = p; } }
   if(pe){ const p = searchPois(pe, 1)[0]; if(p){ state.end = p; } }
-  startInput.value = state.start ? state.start.n : "";
-  endInput.value = state.end ? state.end.n : "";
+  startInput.value = state.start ? poiLabel(state.start) : "";
+  endInput.value = state.end ? poiLabel(state.end) : "";
   if(state.start && state.end) computeRoute();
   // 调试：?nav=1 直接进入导航模式（便于自动化测试与真机截图）
   if(params.get("nav") === "1" && state.route) startNavigation();

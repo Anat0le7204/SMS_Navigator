@@ -53,7 +53,10 @@ for(const r of ROOM_ENTRIES){
     num: r.num,
     name: r.name,
     // 终点直接显示班级名，同时保留原 POI 的坐标与楼层
-    poi: Object.assign({}, poi, { n: r.name, roomName: r.name, roomCategory: r.category })
+    poi: Object.assign({}, poi, {
+      n: r.name, roomName: r.name, roomCategory: r.category,
+      display: `${r.num} ${r.name}`
+    })
   });
 }
 for(const g of CLASS_GRADE_ORDER){
@@ -74,7 +77,10 @@ function matchRoomPois(q, limit=6){
     if(score < 0) continue;
     const poi = POI_BY_ROOM_NO.get(r.num);
     if(!poi) continue;
-    out.push({ score, poi: Object.assign({}, poi, { roomName: r.name, roomCategory: r.category }) });
+    out.push({ score, poi: Object.assign({}, poi, {
+      roomName: r.name, roomCategory: r.category,
+      display: `${r.num} ${r.name}`
+    }) });
   }
   out.sort((a, b) => b.score - a.score);
   return out.slice(0, limit);
