@@ -11,18 +11,11 @@
 <link rel="stylesheet" href="styles/map.css">
 <link rel="stylesheet" href="styles/navigation.css">
 <link rel="stylesheet" href="styles/mobile-preview.css">
+<link rel="stylesheet" href="styles/settings.css">
 </head>
 <body>
 <div class="app">
   <aside class="panel">
-    <div class="brand">
-      <div class="logo"><img src="assets/badge.png" alt="深圳中学校徽"></div>
-      <div>
-        <h1>室内导航</h1>
-        <p>深圳中学 · 全校区步行路线</p>
-      </div>
-    </div>
-
     <div class="planner">
       <div class="fields">
         <div class="field">
@@ -56,21 +49,6 @@
     </div>
 
     <div class="summary" id="summary"></div>
-
-    <div class="panel-foot">
-      <div class="switch-row">
-        <label>使用教学楼电梯
-          <em>学生请走楼梯；其他楼栋电梯不受此开关影响</em>
-        </label>
-        <button class="toggle" id="teachingLiftToggle" role="switch" aria-checked="false" aria-label="使用教学楼电梯"></button>
-      </div>
-      <p class="note">距离为地图路网估算值，跨层按楼梯 9 米/层、电梯 6 米/层折算。数据来源：onemap.top 深圳中学室内地图。</p>
-      <a class="repo-link" href="https://github.com/Anat0le7204/SMS_Navigator" target="_blank" rel="noopener noreferrer" title="在 GitHub 上查看项目仓库">
-        <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-        <span>项目仓库</span>
-        <svg class="ext" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
-      </a>
-    </div>
   </aside>
 
   <main class="map-wrap" id="mapWrap">
@@ -89,18 +67,20 @@
           </svg>
           <span class="btn-label">全程</span>
         </button>
-        <button class="ghost compass-btn" id="compassToggle" role="switch" aria-checked="false" aria-disabled="true" title="正在检测指南针…">
-          <span class="compass-ico">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <circle cx="12" cy="12" r="8.3" stroke="currentColor" stroke-width="1.4"/>
-              <g id="compassNeedle">
-                <path d="M12 5.4l2.35 6.6L12 18.6l-2.35-6.6z" fill="currentColor"/>
-                <circle cx="12" cy="12" r="1.15" fill="#fff"/>
-              </g>
-            </svg>
-          </span>
-          <span class="btn-label" id="compassLabel">检测中</span>
+        <button class="ghost tool-btn settings-trigger" id="settingsBtn" type="button" title="设置" aria-label="打开设置">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.1"/>
+            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.86a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.22.63.79 1.03 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03Z"/>
+          </svg>
+          <span class="btn-label">设置</span>
         </button>
+        <a class="ghost tool-btn feedback-btn" href="https://v.wjx.cn/vm/euhnZf9.aspx" target="_blank" rel="noopener noreferrer" title="反馈">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/>
+            <path d="M8 9h8M8 13h5"/>
+          </svg>
+          <span class="btn-label">反馈</span>
+        </a>
       </div>
     </div>
 
@@ -141,6 +121,52 @@
   </main>
 </div>
 
+<!-- 设置弹窗 -->
+<div class="settings-layer" id="settingsLayer" aria-hidden="true">
+  <div class="settings-backdrop" data-settings-close></div>
+  <section class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-head">
+      <b id="settingsTitle">设置</b>
+      <button class="settings-close" id="settingsClose" type="button" title="关闭设置" aria-label="关闭设置">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="settings-body">
+      <div class="brand settings-brand">
+        <div class="logo"><img src="assets/badge.png" alt="深圳中学校徽"></div>
+        <div>
+          <h1>室内导航</h1>
+          <p>深圳中学 · 全校区步行路线</p>
+        </div>
+      </div>
+
+      <div class="switch-row">
+        <label for="compassToggle">使用陀螺仪
+          <em id="compassLabel">检测中</em>
+        </label>
+        <button class="toggle compass-toggle" id="compassToggle" role="switch" aria-checked="false" aria-disabled="true" aria-label="使用陀螺仪"></button>
+      </div>
+
+      <div class="switch-row">
+        <label for="teachingLiftToggle">使用教学楼电梯
+          <em>学生请走楼梯；其他楼栋电梯不受此开关影响</em>
+        </label>
+        <button class="toggle" id="teachingLiftToggle" role="switch" aria-checked="false" aria-label="使用教学楼电梯"></button>
+      </div>
+
+      <p class="note">距离为地图路网估算值，跨层按楼梯 9 米/层、电梯 6 米/层折算。数据来源：onemap.top 深圳中学室内地图。</p>
+
+      <a class="repo-link" href="https://github.com/Anat0le7204/SMS_Navigator" target="_blank" rel="noopener noreferrer" title="在 GitHub 上查看项目仓库">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        <span>项目仓库</span>
+        <svg class="ext" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+      </a>
+    </div>
+  </section>
+</div>
+
 <!-- 导航模式覆盖层 -->
 <div class="nav-layer" id="navLayer" aria-live="polite">
   <div class="nav-banner" id="navBanner">
@@ -153,12 +179,29 @@
       <div class="nav-text" id="navText">准备出发</div>
       <div class="nav-meta" id="navMeta"></div>
     </div>
-    <button class="nav-close" id="navExit" title="结束导航" aria-label="结束导航">
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-        <path d="M6 6l12 12M18 6L6 18"/>
-      </svg>
-      <span>结束</span>
-    </button>
+    <div class="nav-side">
+      <div class="nav-tools">
+        <button class="nav-tool settings-trigger" type="button" title="设置" aria-label="打开设置">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.1"/>
+            <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.86a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.22.63.79 1.03 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03Z"/>
+          </svg>
+        </button>
+        <a class="nav-tool feedback-btn" href="https://v.wjx.cn/vm/euhnZf9.aspx" target="_blank" rel="noopener noreferrer" title="反馈" aria-label="反馈">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/>
+            <path d="M8 9h8M8 13h5"/>
+          </svg>
+          <span>反馈</span>
+        </a>
+      </div>
+      <button class="nav-close" id="navExit" title="结束导航" aria-label="结束导航">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6L6 18"/>
+        </svg>
+        <span>结束</span>
+      </button>
+    </div>
   </div>
 
   <div class="nav-dock">
@@ -200,6 +243,23 @@
         <path d="M7 20V5M7 5L4 8M7 5l3 3M17 4v15M17 19l3-3M17 19l-3-3"/>
       </svg>
     </button>
+  </div>
+
+  <div class="m-tools">
+    <button class="ghost tool-btn settings-trigger" type="button" title="设置" aria-label="打开设置">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="3.1"/>
+        <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.86a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.22.63.79 1.03 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03Z"/>
+      </svg>
+      <span class="btn-label">设置</span>
+    </button>
+    <a class="ghost tool-btn feedback-btn" href="https://v.wjx.cn/vm/euhnZf9.aspx" target="_blank" rel="noopener noreferrer" title="反馈">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/>
+        <path d="M8 9h8M8 13h5"/>
+      </svg>
+      <span class="btn-label">反馈</span>
+    </a>
   </div>
 
   <div class="m-sheet" id="mSheet">
@@ -244,6 +304,7 @@
 <script src="js/50-ui.js"></script>
 <script src="js/55-preview.js"></script>
 <script src="js/60-navigation.js"></script>
+<script src="js/65-settings.js"></script>
 <script src="js/70-app.js"></script>
 </body>
 </html>

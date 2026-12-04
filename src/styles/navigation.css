@@ -82,9 +82,11 @@ body.navigating .toast{bottom:190px}
 
 @media (max-width:760px){
   .nav-banner{top:10px;width:calc(100vw - 20px);padding:10px 12px;border-radius:14px;
-    grid-template-columns:48px 1fr auto;gap:10px}
-  .nav-arrow{width:46px;height:46px;border-radius:12px}
+    grid-template-columns:48px 1fr;grid-template-areas:"arrow copy" "side side";gap:8px 10px}
+  .nav-arrow{grid-area:arrow;width:46px;height:46px;border-radius:12px}
   .nav-arrow svg{width:28px;height:28px}
+  .nav-copy{grid-area:copy}
+  .nav-side{grid-area:side;width:100%;justify-content:flex-end;margin-top:2px}
   .nav-text{font-size:16px;white-space:normal}
   .nav-meta{margin-top:6px}
   .nav-close{height:30px;padding:0 8px;font-size:11px}

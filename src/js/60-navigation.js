@@ -10,7 +10,7 @@ let navFromPreview = false;   // 本次导航是否由手机端路线预览进�
 
 function navInsets(){
   const mobile = containerSize().w < 980;
-  return mobile ? {L:16,R:16,T:140,B:255} : {L:30,R:30,T:150,B:245};
+  return mobile ? {L:16,R:16,T:190,B:255} : {L:30,R:30,T:150,B:245};
 }
 
 function stepBounds(st){
