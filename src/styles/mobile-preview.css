@@ -15,7 +15,7 @@ body.m-previewing .legend,
 body.m-previewing .zoom,
 body.m-previewing .pick-hint{display:none}
 body.m-previewing .rail{
-  left:10px;right:10px;top:calc(72px + env(safe-area-inset-top));bottom:auto;
+  left:10px;right:10px;top:calc(72px + var(--preview-safe-top));bottom:auto;
   width:auto;height:37px;flex-direction:row;overflow-x:auto;overflow-y:hidden;
   padding:4px 5px;border-radius:11px;gap:1px;background:rgba(255,255,255,.97)
 }
@@ -27,7 +27,7 @@ body.m-previewing .toast{bottom:calc(var(--m-peek,240px) + 14px)}
 /* ---------- 顶部：返回 + 起终点 + 交换 ---------- */
 .m-top{
   position:fixed;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));
-  top:calc(4px + env(safe-area-inset-top));
+  top:calc(4px + var(--preview-safe-top));
   display:flex;align-items:center;gap:5px;padding:7px 8px;
   background:rgba(255,255,255,.985);border:1px solid #e3e9f0;border-radius:16px;
   box-shadow:0 10px 30px rgba(15,23,42,.14),0 1px 3px rgba(15,23,42,.05);
@@ -160,13 +160,13 @@ body.m-previewing .toast{bottom:calc(var(--m-peek,240px) + 14px)}
   .m-actions{margin-top:10px}
 }
 @media (max-height:480px){
-  .m-top{top:calc(4px + env(safe-area-inset-top));padding:4px 6px;border-radius:14px}
+  .m-top{top:calc(4px + var(--preview-safe-top));padding:4px 6px;border-radius:14px}
   .m-icon{width:34px;height:34px}
   .m-end{min-height:18px}
   .m-end b{font-size:12.5px}
   /* 横屏时地图左右空间充裕：楼层栏竖排到左侧，把纵向空间留给路线 */
   body.m-previewing .rail{
-    top:calc(58px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));right:auto;
+    top:calc(58px + var(--preview-safe-top));left:calc(10px + env(safe-area-inset-left));right:auto;
     width:44px;height:auto;max-height:calc(100vh - 58px - var(--m-peek,120px) - 12px);
     max-height:calc(100dvh - 58px - var(--m-peek,120px) - 12px);
     flex-direction:column;overflow-x:hidden;overflow-y:auto;

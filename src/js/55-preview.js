@@ -24,6 +24,8 @@ function previewInsets(){
   const top = mTop ? mTop.getBoundingClientRect() : { bottom: 66 };
   const peek = parseFloat(getComputedStyle(document.body).getPropertyValue("--m-peek")) || 232;
   const rail = railEl ? railEl.getBoundingClientRect() : null;
+  const toolsEl = document.querySelector(".m-tools");
+  const tools = toolsEl ? toolsEl.getBoundingClientRect() : null;
   let L = 14, T = Math.round(top.bottom + 12);
   if(rail && rail.width > 140){
     // 竖屏：楼层栏横在顶部，取景要避开
@@ -32,6 +34,8 @@ function previewInsets(){
     // 横屏：楼层栏竖排在地图左侧
     L = Math.round(rail.right + 10);
   }
+  // 设置 / 反馈按钮可能在楼层栏下方或右上角，取景也要避开
+  if(tools && tools.height > 0) T = Math.max(T, Math.round(tools.bottom + 12));
   return { L, R: 14, T, B: Math.round(peek + 14) };
 }
 

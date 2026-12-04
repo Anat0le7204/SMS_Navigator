@@ -54,6 +54,11 @@ const state = {
 
 /* ============================== 工具 ============================== */
 const $ = id => document.getElementById(id);
+
+// 微信内置浏览器已经为状态栏/标题栏预留了空间，再叠加 safe-area 会出现顶部大空白
+if(/MicroMessenger/i.test(navigator.userAgent)){
+  document.body.classList.add("wechat");
+}
 const mapEl = $("map"), world = $("world"), floorLayer = $("floorLayer"),
       routeLayer = $("routeLayer"), markerLayer = $("markerLayer"),
       summaryEl = $("summary"), railEl = $("rail"),

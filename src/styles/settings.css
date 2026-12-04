@@ -7,15 +7,15 @@
 .m-tools{display:none}
 body.m-previewing .m-tools{
   display:flex;gap:6px;position:fixed;
-  top:calc(72px + env(safe-area-inset-top));
+  top:calc(119px + var(--preview-safe-top));
   right:calc(10px + env(safe-area-inset-right));
   z-index:36;pointer-events:auto
 }
 body.m-previewing .m-tools .ghost{height:30px;padding:0 9px;background:rgba(255,255,255,.98)}
-body.m-previewing .rail{top:calc(112px + env(safe-area-inset-top))}
+body.m-previewing .rail{top:calc(72px + var(--preview-safe-top))}
 @media (max-height:480px){
-  body.m-previewing .m-tools{top:calc(58px + env(safe-area-inset-top))}
-  body.m-previewing .rail{top:calc(62px + env(safe-area-inset-top))}
+  body.m-previewing .m-tools{top:calc(58px + var(--preview-safe-top))}
+  body.m-previewing .rail{top:calc(62px + var(--preview-safe-top))}
 }
 
 /* 导航模式：结束按钮左侧 */
