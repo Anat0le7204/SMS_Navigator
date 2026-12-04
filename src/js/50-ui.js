@@ -217,7 +217,7 @@ function searchPois(q, limit=9){
 }
 
 // 起点推荐：数据中存在的校门（目前为南门 / 东门）
-const GATE_NAMES = ["南门", "东门", "东北门", "南二门", "西门", "北门"];
+const GATE_NAMES = ["南门", "东门", "东北门/北门", "南二门", "西门", "北门"];
 const GATE_PLACES = GATE_NAMES
   .map(name => POIS.find(p => p.n === name))
   .filter(Boolean)
