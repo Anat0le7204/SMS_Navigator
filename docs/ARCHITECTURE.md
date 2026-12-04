@@ -16,15 +16,16 @@
 
 ## 1. 总体结构
 
-应用是纯前端、零依赖的原生 JavaScript + SVG。源码按职责拆分为 11 个脚本和 5 个样式文件，构建时按顺序拼接为一个 IIFE，并内联数据与图片，产出单文件 `index.html`。
+应用是纯前端、零依赖的原生 JavaScript + SVG。源码按职责拆分为 12 个脚本和 6 个样式文件，构建时按顺序拼接为一个 IIFE，并内联数据与图片，产出单文件 `index.html`。
 
 ```
 index.html
  ├─ styles/base.css          变量、重置、品牌区
- ├─ styles/panel.css         左侧规划面板、摘要、步骤列表
+ ├─ styles/panel.css         左侧规划面板、摘要、搜索
  ├─ styles/map.css           地图、楼层栏、图例、路线、缩放
  ├─ styles/navigation.css    导航模式（顶部指令条 + 底部路段卡）
- └─ styles/mobile-preview.css 手机端路线预览（顶部起终点条 + 底部抽屉）
+ ├─ styles/mobile-preview.css 手机端路线预览（顶部起终点条 + 底部抽屉）
+ └─ styles/settings.css      设置弹窗、设置/反馈入口
 
 js/00-data.js               数据解析、全局状态、DOM 引用、图标、toast
 js/05-rooms.js              房间目录索引：按名称/编号匹配 POI、分类展示
@@ -33,9 +34,10 @@ js/10-floorplan.js          楼层多边形渲染、标签避让
 js/20-view.js               视口变换、缩放/平移、取景、比例尺
 js/30-router.js             Dijkstra、分步指引生成、跨层步骤
 js/40-route-render.js       路线折线、起终点/换层标记、当前步高亮
-js/50-ui.js                 摘要、步骤列表、楼层栏、搜索、聚焦步骤
+js/50-ui.js                 摘要、楼层栏、搜索、聚焦步骤
 js/55-preview.js            手机端路线预览、抽屉展开/收起、楼层取景
 js/60-navigation.js         导航模式、路段缩略图、上一步/下一步
+js/65-settings.js           设置弹窗打开/关闭、Esc/遮罩关闭
 js/70-app.js                计算路线、地图点选、事件绑定、初始化
 ```
 
@@ -126,6 +128,7 @@ planning ──[开始导航]──▶ navigating ──[上一步/下一步]─
 
 ## 7. 指南针与地图旋转
 
+- 默认授权：非 iOS 设备探测到方向传感器后默认开启；iOS 等需要 `DeviceOrientationEvent.requestPermission()` 的环境，在用户首次触摸 / 按键时自动请求权限（用户明确关闭过则不再自动请求）。设置弹窗中的「使用陀螺仪」开关可随时关闭、重新授权。
 - 仅导航模式旋转：`state.nav.active && state.compass.enabled` 时，目标旋转角为 `-heading`；规划页目标为 0。
 - 视口变换扩展为 `translate(A) rotate(θ) translate(-A) translate(x,y) scale(s)`，`A` 为旋转锚点（`fitBounds` 设为可用区域中心）。
 - `fitBounds` 按旋转后的外接矩形计算缩放；`screenToMap`、`zoomAt`、拖拽都做了逆旋转，保证缩放/平移/点选不漂移。
