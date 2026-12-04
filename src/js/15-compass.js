@@ -88,22 +88,26 @@ function renderCompassButton(){
   const btn = $("compassToggle"), label = $("compassLabel");
   if(!btn || !label) return;
   const c = state.compass;
-  const hardDisabled = c.state === "checking" || c.state === "unsupported" || c.state === "denied";
+  const hardDisabled = c.state === "checking" || c.state === "unsupported";
   const on = c.enabled && compassSupported();
   btn.classList.toggle("on", on);
   btn.classList.toggle("disabled", hardDisabled);
   btn.classList.toggle("prompt", c.state === "prompt");
+  btn.classList.toggle("denied", c.state === "denied");
   btn.setAttribute("aria-disabled", String(hardDisabled));
   btn.setAttribute("aria-checked", String(on));
 
-  if(c.state === "checking") label.textContent = "检测中";
-  else if(c.state === "prompt") label.textContent = "授权";
-  else label.textContent = "朝向";
+  if(c.state === "checking") label.textContent = "检测中…";
+  else if(c.state === "prompt") label.textContent = "需要授权，点击开关";
+  else if(c.state === "unsupported") label.textContent = c.reason || "当前设备不支持";
+  else if(c.state === "denied") label.textContent = "权限已拒绝，点击重试";
+  else if(on) label.textContent = "已开启，开始导航后地图跟随朝向";
+  else label.textContent = "已关闭";
 
   if(c.state === "checking") btn.title = "正在检测指南针…";
   else if(c.state === "prompt") btn.title = "点击授权使用设备指南针";
   else if(c.state === "unsupported") btn.title = c.reason || "当前设备不支持指南针";
-  else if(c.state === "denied") btn.title = "方向权限已被拒绝，点击查看说明";
+  else if(c.state === "denied") btn.title = "方向权限已被拒绝，点击重新授权";
   else if(on) btn.title = "已开启：开始导航后地图跟随朝向（点击关闭）";
   else btn.title = "开启后，开始导航时地图跟随设备朝向";
 
@@ -115,6 +119,29 @@ function saveCompassPref(on){
 }
 function loadCompassPref(){
   try{ return localStorage.getItem(COMPASS_KEY); }catch(_){ return null; }
+}
+
+/* iOS 等系统要求授权必须由用户手势触发：首次进入页面后，监听第一次触摸/按键自动授权。
+   用户若明确关闭过陀螺仪（本地偏好为 "0"），则不再自动弹授权。 */
+let compassAutoPromptArmed = false;
+function armCompassAutoPrompt(){
+  if(compassAutoPromptArmed) return;
+  if(loadCompassPref() === "0") return;
+  compassAutoPromptArmed = true;
+  const cleanup = ()=>{
+    document.removeEventListener("pointerdown", onGesture, true);
+    document.removeEventListener("keydown", onGesture, true);
+  };
+  const onGesture = e => {
+    const c = state.compass;
+    if(c.state !== "prompt" || c.enabled){ cleanup(); return; }
+    // 让设置里的「使用陀螺仪」开关自己触发授权，避免重复请求
+    if(e && e.target && e.target.closest && e.target.closest("#compassToggle")) return;
+    cleanup();
+    requestCompassPermission();
+  };
+  document.addEventListener("pointerdown", onGesture, true);
+  document.addEventListener("keydown", onGesture, true);
 }
 
 function startCompassTick(){
@@ -223,7 +250,7 @@ function toggleCompass(){
     return;
   }
   if(c.state === "denied"){
-    toast("方向权限已被拒绝，请在浏览器设置中允许后刷新页面");
+    requestCompassPermission();
     return;
   }
   if(c.state !== "supported"){ toast("当前设备不支持指南针"); return; }
@@ -307,6 +334,7 @@ function initCompass(){
     c.state = "prompt";
     c.enabled = false;
     renderCompassButton();
+    armCompassAutoPrompt();
     return;
   }
 
