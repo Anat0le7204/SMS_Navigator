@@ -117,3 +117,20 @@ body.map-dragging,body.map-dragging *{-webkit-user-select:none;-moz-user-select:
 @media (max-width:760px), (max-height:520px) and (max-width:1000px){
   .map-wrap{order:-1;height:auto;min-height:0;flex:1 1 auto}
 }
+
+/* 电脑端：地图延伸到全屏，规划面板悬浮其上；楼层选择在左下角 */
+@media (min-width:981px){
+  .map-wrap{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}
+  .map-head{left:440px}
+  .floor-title{min-width:0;overflow:hidden}
+  .floor-title span{display:inline-block;max-width:calc(100vw - 780px);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+  .rail{left:18px;right:auto;top:auto;bottom:18px;width:auto;height:42px;
+    display:flex;flex-direction:row;max-width:calc(100% - 36px);
+    overflow-x:auto;overflow-y:hidden;padding:5px 6px;gap:2px;border-radius:12px}
+  .rail button{height:30px;min-width:28px;padding:0 4px;flex:0 0 auto}
+  .rail .rail-sep{display:none}
+  .legend{left:auto;right:18px;bottom:134px}
+  body.navigating .map-wrap,body.m-previewing .map-wrap{border:0;border-radius:0;box-shadow:none}
+  body.navigating .app,body.m-previewing .app{padding:0;gap:0}
+}

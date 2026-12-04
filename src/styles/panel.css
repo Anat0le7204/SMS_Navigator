@@ -122,3 +122,11 @@
   .planner{padding:14px 18px 0}
   .summary{margin:12px 18px 0}
 }
+
+/* 电脑端：左侧规划面板浮在全屏地图左上角，高度随内容 */
+@media (min-width:981px){
+  .panel{position:absolute;left:18px;top:18px;z-index:12;
+    width:404px;height:auto;min-height:0;
+    border:1px solid var(--line);border-radius:18px;padding-bottom:14px;
+    box-shadow:0 14px 36px rgba(15,23,42,.12),0 1px 3px rgba(15,23,42,.06)}
+}
