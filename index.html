@@ -15,7 +15,10 @@
   --brand:#0f766e; --brand-2:#0d9488; --brand-soft:#e8f5f2;
   --route:#2563eb; --start:#10b981; --end:#ef4444;
   --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);
+  --preview-safe-top:env(safe-area-inset-top);
 }
+/* 微信内已由客户端预留状态栏高度，不再重复叠加 */
+body.wechat{--preview-safe-top:0px}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--text);
@@ -427,7 +430,7 @@ body.m-previewing .legend,
 body.m-previewing .zoom,
 body.m-previewing .pick-hint{display:none}
 body.m-previewing .rail{
-  left:10px;right:10px;top:calc(72px + env(safe-area-inset-top));bottom:auto;
+  left:10px;right:10px;top:calc(72px + var(--preview-safe-top));bottom:auto;
   width:auto;height:37px;flex-direction:row;overflow-x:auto;overflow-y:hidden;
   padding:4px 5px;border-radius:11px;gap:1px;background:rgba(255,255,255,.97)
 }
@@ -439,7 +442,7 @@ body.m-previewing .toast{bottom:calc(var(--m-peek,240px) + 14px)}
 /* ---------- 顶部：返回 + 起终点 + 交换 ---------- */
 .m-top{
   position:fixed;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));
-  top:calc(4px + env(safe-area-inset-top));
+  top:calc(4px + var(--preview-safe-top));
   display:flex;align-items:center;gap:5px;padding:7px 8px;
   background:rgba(255,255,255,.985);border:1px solid #e3e9f0;border-radius:16px;
   box-shadow:0 10px 30px rgba(15,23,42,.14),0 1px 3px rgba(15,23,42,.05);
@@ -572,13 +575,13 @@ body.m-previewing .toast{bottom:calc(var(--m-peek,240px) + 14px)}
   .m-actions{margin-top:10px}
 }
 @media (max-height:480px){
-  .m-top{top:calc(4px + env(safe-area-inset-top));padding:4px 6px;border-radius:14px}
+  .m-top{top:calc(4px + var(--preview-safe-top));padding:4px 6px;border-radius:14px}
   .m-icon{width:34px;height:34px}
   .m-end{min-height:18px}
   .m-end b{font-size:12.5px}
   /* 横屏时地图左右空间充裕：楼层栏竖排到左侧，把纵向空间留给路线 */
   body.m-previewing .rail{
-    top:calc(58px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));right:auto;
+    top:calc(58px + var(--preview-safe-top));left:calc(10px + env(safe-area-inset-left));right:auto;
     width:44px;height:auto;max-height:calc(100vh - 58px - var(--m-peek,120px) - 12px);
     max-height:calc(100dvh - 58px - var(--m-peek,120px) - 12px);
     flex-direction:column;overflow-x:hidden;overflow-y:auto;
@@ -624,15 +627,15 @@ body.m-previewing .toast{bottom:calc(var(--m-peek,240px) + 14px)}
 .m-tools{display:none}
 body.m-previewing .m-tools{
   display:flex;gap:6px;position:fixed;
-  top:calc(72px + env(safe-area-inset-top));
+  top:calc(119px + var(--preview-safe-top));
   right:calc(10px + env(safe-area-inset-right));
   z-index:36;pointer-events:auto
 }
 body.m-previewing .m-tools .ghost{height:30px;padding:0 9px;background:rgba(255,255,255,.98)}
-body.m-previewing .rail{top:calc(112px + env(safe-area-inset-top))}
+body.m-previewing .rail{top:calc(72px + var(--preview-safe-top))}
 @media (max-height:480px){
-  body.m-previewing .m-tools{top:calc(58px + env(safe-area-inset-top))}
-  body.m-previewing .rail{top:calc(62px + env(safe-area-inset-top))}
+  body.m-previewing .m-tools{top:calc(58px + var(--preview-safe-top))}
+  body.m-previewing .rail{top:calc(62px + var(--preview-safe-top))}
 }
 
 /* 导航模式：结束按钮左侧 */
@@ -1046,6 +1049,11 @@ const state = {
 
 /* ============================== 工具 ============================== */
 const $ = id => document.getElementById(id);
+
+// 微信内置浏览器已经为状态栏/标题栏预留了空间，再叠加 safe-area 会出现顶部大空白
+if(/MicroMessenger/i.test(navigator.userAgent)){
+  document.body.classList.add("wechat");
+}
 const mapEl = $("map"), world = $("world"), floorLayer = $("floorLayer"),
       routeLayer = $("routeLayer"), markerLayer = $("markerLayer"),
       summaryEl = $("summary"), railEl = $("rail"),
@@ -2900,6 +2908,8 @@ function previewInsets(){
   const top = mTop ? mTop.getBoundingClientRect() : { bottom: 66 };
   const peek = parseFloat(getComputedStyle(document.body).getPropertyValue("--m-peek")) || 232;
   const rail = railEl ? railEl.getBoundingClientRect() : null;
+  const toolsEl = document.querySelector(".m-tools");
+  const tools = toolsEl ? toolsEl.getBoundingClientRect() : null;
   let L = 14, T = Math.round(top.bottom + 12);
   if(rail && rail.width > 140){
     // 竖屏：楼层栏横在顶部，取景要避开
@@ -2908,6 +2918,8 @@ function previewInsets(){
     // 横屏：楼层栏竖排在地图左侧
     L = Math.round(rail.right + 10);
   }
+  // 设置 / 反馈按钮可能在楼层栏下方或右上角，取景也要避开
+  if(tools && tools.height > 0) T = Math.max(T, Math.round(tools.bottom + 12));
   return { L, R: 14, T, B: Math.round(peek + 14) };
 }
 
