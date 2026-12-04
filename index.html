@@ -36,6 +36,9 @@ button{font-family:inherit}
 @media (max-width:980px){
   .app{flex-direction:column;height:auto;min-height:100vh}
 }
+@media (min-width:981px){
+  .app{padding:0;gap:0;position:relative}
+}
 
 /* ---- styles/panel.css ---- */
 /* ================= 左侧规划面板 ================= */
@@ -163,6 +166,14 @@ button{font-family:inherit}
   .summary{margin:12px 18px 0}
 }
 
+/* 电脑端：左侧规划面板浮在全屏地图左上角，高度随内容 */
+@media (min-width:981px){
+  .panel{position:absolute;left:18px;top:18px;z-index:12;
+    width:404px;height:auto;min-height:0;
+    border:1px solid var(--line);border-radius:18px;padding-bottom:14px;
+    box-shadow:0 14px 36px rgba(15,23,42,.12),0 1px 3px rgba(15,23,42,.06)}
+}
+
 /* ---- styles/map.css ---- */
 /* ================= 地图与路线 ================= */
 .map-wrap{flex:1;position:relative;min-width:0;overflow:hidden;
@@ -282,6 +293,23 @@ body.map-dragging,body.map-dragging *{-webkit-user-select:none;-moz-user-select:
 /* 手机端首页：地图占满底部操作栏以上的空间 */
 @media (max-width:760px), (max-height:520px) and (max-width:1000px){
   .map-wrap{order:-1;height:auto;min-height:0;flex:1 1 auto}
+}
+
+/* 电脑端：地图延伸到全屏，规划面板悬浮其上；楼层选择在左下角 */
+@media (min-width:981px){
+  .map-wrap{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}
+  .map-head{left:440px}
+  .floor-title{min-width:0;overflow:hidden}
+  .floor-title span{display:inline-block;max-width:calc(100vw - 780px);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+  .rail{left:18px;right:auto;top:auto;bottom:18px;width:auto;height:42px;
+    display:flex;flex-direction:row;max-width:calc(100% - 36px);
+    overflow-x:auto;overflow-y:hidden;padding:5px 6px;gap:2px;border-radius:12px}
+  .rail button{height:30px;min-width:28px;padding:0 4px;flex:0 0 auto}
+  .rail .rail-sep{display:none}
+  .legend{left:auto;right:18px;bottom:134px}
+  body.navigating .map-wrap,body.m-previewing .map-wrap{border:0;border-radius:0;box-shadow:none}
+  body.navigating .app,body.m-previewing .app{padding:0;gap:0}
 }
 
 /* ---- styles/navigation.css ---- */
