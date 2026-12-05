@@ -55,7 +55,7 @@ index.html
 
 1. 读取 `src/index.html`；
 2. 把 `<link rel="stylesheet" href="styles/...">` 替换为内联 `<style>`；
-3. 把 10 个 `<script src="js/...">` 按顺序拼接，包进一个 `(function(){ ... })()`，防止污染全局；
+3. 把 12 个 `<script src="js/...">` 按顺序拼接，包进一个 `(function(){ ... })()`，防止污染全局；
 4. 把 `src/assets/badge.png` 替换为 base64 data URI（品牌区、导航条、favicon 共 3 处）；
 5. 把 `data/map-data.json` 替换为 `window.MAP_DATA = {...}`，`data/room.json` 替换为 `window.ROOM_DATA = {...}`；
 6. 写入根目录 HTML。
@@ -70,6 +70,10 @@ index.html
 ?compass=sim&heading=90     # 模拟支持，固定朝向 90°
 ?compass=unsupported        # 模拟不支持
 ?compass=prompt             # 模拟 iOS 待授权
+?compass=denied             # 模拟权限被拒绝
+?demo=0                     # 关闭启动时的「南门 → D202」示例路线
+?start=南门&end=D202        # 按搜索词预填起终点
+?f=L2&z=1.2&cx=4000&cy=4000 # 指定初始楼层、缩放与中心（z 缺省时按楼层取景）
 ?nav=1                      # 载入后直接进入导航模式
 ?perf=1                     # 旋转帧间隔写入标题栏（p50 / p90 / max / >33ms）
 ```
@@ -88,11 +92,13 @@ index.html?compass=sim&heading=90&nav=1&perf=1
 ## 校验
 
 ```bash
-# 语法检查（可选）
-node --check src/js/00-data.js
-...
+# 语法检查（可选，逐个检查 src/js/*.js）
+for f in src/js/*.js; do node --check "$f" || break; done
 
-# 打开构建产物
+# 房间目录校验（字段、分类、编号重复、地图可定位性）
+python scripts/check_rooms.py
+
+# 打开构建产物（Windows: start，macOS: open，Linux: xdg-open）
 start index.html
 ```
 

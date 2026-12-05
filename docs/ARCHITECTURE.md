@@ -53,7 +53,7 @@ data/map-data.json
       ├─ 20-view.js       维护 state.view，控制 SVG transform
       ├─ 30-router.js     输入起点/终点 → Dijkstra → buildRoute → steps
       ├─ 40-route-render.js 把 path 按楼层切段画到 routeLayer
-      ├─ 50-ui.js         摘要卡、步骤列表、搜索、楼层栏
+      ├─ 50-ui.js         摘要卡、搜索、楼层栏、步骤聚焦
       ├─ 55-preview.js    手机端路线预览、抽屉、预览取景
       └─ 60-navigation.js 以 steps 为单位逐条播放
 ```
@@ -124,7 +124,7 @@ planning ──[开始导航]──▶ navigating ──[上一步/下一步]─
 
 - 新增模块时按依赖顺序插入 `index.html`；
 - 不要重复声明同名顶层常量；
-- 初始化逻辑集中在 `70-app.js` 末尾的 `init()`，此前不要触发依赖 DOM 的调用（60 中的事件绑定除外，脚本位于 body 末尾）。
+- 初始化逻辑集中在 `70-app.js` 末尾的 `init()`；`20-view.js`、`55-preview.js`、`60-navigation.js`、`65-settings.js` 的顶层事件绑定是例外（脚本位于 body 末尾，DOM 已就绪）。
 
 ## 7. 指南针与地图旋转
 
@@ -147,13 +147,16 @@ planning ──[开始导航]──▶ navigating ──[上一步/下一步]─
 body.m-previewing
  ├─ 地图（fixed 全屏）
  ├─ .m-top     返回 / 起点 / 终点 / 交换
- └─ .m-sheet   整屏高的底部抽屉
+ ├─ .rail      楼层选择（竖屏横排，横屏左侧竖排）
+ ├─ .m-tools   设置 / 反馈
+ └─ .m-sheet   视口 78% 高的底部抽屉（矮屏 88%，横屏贴近满高）
      ├─ .m-peek   常驻：距离、时长、起终点与楼层、概览标签、开始导航
      └─ .m-detail 展开：按楼层分组的分步指引
 ```
 
 - 抽屉折叠时用 `transform: translateY(calc(100% - var(--m-peek)))` 只露出 `.m-peek`；`--m-peek` 由 `measurePeek()` 实测内容高度写入 `body`，避免不同字号或换行导致露出不全。
+- 竖屏顶部顺序为起终点条 → 楼层栏 → 设置 / 反馈；微信内置浏览器已预留状态栏空间，`00-data.js` 检测到 `MicroMessenger` 时给 `body` 加 `wechat` 类，`base.css` 将预览页顶部安全区归零，避免重复留白。
 - 展开 / 收起由按钮、`mGrab` 拖拽（Pointer Events + `touch-action:none`）或点击步骤触发；`.m-detail` 折叠时 `visibility:hidden`，不会进入 Tab 序。
-- 概览的距离 / 时长 / 标签由 `routeDistance()`、`routeMinutes()`、`routeMetaItems()` 生成，与桌面摘要共用，避免两套估算。
-- 取景：`previewInsets()` 返回顶部起终点条、楼层栏、底部抽屉占用的像素；`fitRouteOnFloor()` 只取当前楼层的路线段包围盒（各层共用平面坐标，跨层合并会把当前层路线挤扁），`fitStepPreview()` 在点步骤时聚焦单段。`fitBounds()` 在预览态默认使用这些留白。
+- 概览的距离 / 时长 / 标签由 `routeDistance()`、`routeMinutes()`、`routeMetaItems()` 生成，与桌面摘要共用，避免两套估算；其中时长按距离、楼梯、电梯与换层次数折算。
+- 取景：`previewInsets()` 返回顶部起终点条、楼层栏、设置 / 反馈按钮与底部抽屉占用的像素；`fitRouteOnFloor()` 只取当前楼层的路线段包围盒（各层共用平面坐标，跨层合并会把当前层路线挤扁），`fitStepPreview()` 在点步骤时聚焦单段。`fitBounds()` 在预览态默认使用这些留白。
 - 进入 / 退出：手机端 `computeRoute()` 成功后停留在首页（上半屏地图、下半屏起终点与「查看路线 / 开始导航」），点「查看路线」才 `openPreview()`；已在预览中重新算路时保持预览。返回键 `closePreview()` 回到首页。开始导航先收起预览，`navFromPreview` 记录来源，结束导航后回到预览。跨断点缩放时自动退出预览并重新取景。

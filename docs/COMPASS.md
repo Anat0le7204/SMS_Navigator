@@ -39,7 +39,7 @@
 
 不能只看 `DeviceOrientationEvent` 是否存在（桌面浏览器常有构造函数但没有传感器）。检测流程：
 
-1. 没有 `DeviceOrientationEvent`，或 `window.isSecureContext === false` → 不支持（提示 HTTPS）。
+1. 没有 `DeviceOrientationEvent`，或页面既非安全上下文（`window.isSecureContext === false`）也不是 `file://` → 不支持（提示 HTTPS）。`file://` 会先放行探测，是否提供方向数据取决于浏览器。
 2. iOS 且存在 `requestPermission` → `prompt` 状态，设置中开关显示“需要授权”；监听用户首次轻触 / 点击（`touchend` / `click`）或按键后自动请求权限。
    - 必须使用 `touchend` / `click`，不能用 `pointerdown`：触摸时 `pointerdown` 早于 `pointerup`，此时尚未产生 transient activation，iOS 会以 `NotAllowedError` 拒绝请求，表现为弹不出授权框。
    - 请求被系统以 `NotAllowedError` 拒绝时回到 `prompt` 并重新监听下一次点击，不写入“已关闭”偏好；只有真正得到 `denied` 才记为拒绝。
@@ -97,6 +97,7 @@
 | `?compass=sim&heading=90` | 模拟支持指南针，固定朝向 90° |
 | `?compass=unsupported` | 模拟不支持 |
 | `?compass=prompt` | 模拟 iOS 待授权 |
+| `?compass=denied` | 模拟权限被拒绝 |
 | `?nav=1` | 载入后直接进入导航模式（便于截图与真机验证） |
 | `?perf=1` | 旋转性能探针，把帧间隔写入标题栏 |
 
