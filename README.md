@@ -145,12 +145,10 @@ python scripts/check_rooms.py  # 校验 data/room.json（字段/分类/可定位
 │  └─ assets/badge.png        # 深圳中学校徽（透明底）
 ├─ scripts/
 │  ├─ build.py                # 打包脚本：内联 CSS/JS/校徽/数据/房间目录
-│  ├─ build_data.py           # 从 onemap.top 抽取地图数据（含楼层统一编码）
 │  └─ check_rooms.py          # 房间目录校验
 ├─ data/
 │  ├─ room.json               # 房间目录：编号 / 名称 / 分类（每学年改动只改这里）
 │  ├─ map-data.json           # 结构化离线地图数据
-│  └─ *.js                    # 开发用包装（build.py 生成，不入库）
 ├─ tools/                     # 地图数据可视化编辑器（map-editor.html + 文档）
 └─ docs/                      # 文档与截图
 ```
