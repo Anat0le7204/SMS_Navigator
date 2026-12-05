@@ -1,5 +1,15 @@
 # 变更记录
 
+## v2.27 — 2026-12-05
+
+### 修复 iOS 首次打开页面不弹陀螺仪授权框
+
+- 自动授权手势由 `pointerdown` 改为 `touchend` / `click`：触摸设备的 `pointerdown` 早于 `pointerup`，此时没有 transient activation，iOS 会以 `NotAllowedError` 拒绝 `DeviceOrientationEvent.requestPermission()`，导致首次轻触页面弹不出授权框、只能进设置点开关。
+- 请求因缺少用户手势被拒绝时回到“待授权”并重新监听下一次点击，不再直接标为“已拒绝”；只有系统返回 `denied` 才记录为拒绝。
+- 设置开关所在行（含 `label`）的手势仍交给开关自身处理，避免重复请求。
+- 更新 `README.md`、`docs/COMPASS.md` 中的授权说明，重新构建 `index.html`。
+- 涉及文件：`src/js/15-compass.js`、`README.md`、`docs/COMPASS.md`，重新构建 `index.html`。
+
 ## v2.26 — 2026-12-04
 
 ### 东北门更名为东北门/北门

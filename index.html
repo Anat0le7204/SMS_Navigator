@@ -1333,7 +1333,9 @@ function loadCompassPref(){
   try{ return localStorage.getItem(COMPASS_KEY); }catch(_){ return null; }
 }
 
-/* iOS 等系统要求授权必须由用户手势触发：首次进入页面后，监听第一次触摸/按键自动授权。
+/* iOS 等系统要求授权必须由用户手势触发：首次进入页面后，监听第一次点击/轻触/按键自动授权。
+   注意不能用 pointerdown：触摸设备的 pointerdown 早于 pointerup，此时还没有 transient activation，
+   iOS 会直接以 NotAllowedError 拒绝；要等 touchend / click 才满足授权条件。
    用户若明确关闭过陀螺仪（本地偏好为 "0"），则不再自动弹授权。 */
 let compassAutoPromptArmed = false;
 function armCompassAutoPrompt(){
@@ -1341,18 +1343,22 @@ function armCompassAutoPrompt(){
   if(loadCompassPref() === "0") return;
   compassAutoPromptArmed = true;
   const cleanup = ()=>{
-    document.removeEventListener("pointerdown", onGesture, true);
+    compassAutoPromptArmed = false;
+    document.removeEventListener("touchend", onGesture, true);
+    document.removeEventListener("click", onGesture, true);
     document.removeEventListener("keydown", onGesture, true);
   };
   const onGesture = e => {
     const c = state.compass;
     if(c.state !== "prompt" || c.enabled){ cleanup(); return; }
     // 让设置里的「使用陀螺仪」开关自己触发授权，避免重复请求
-    if(e && e.target && e.target.closest && e.target.closest("#compassToggle")) return;
+    if(e && e.target && e.target.closest &&
+       (e.target.closest("#compassToggle") || e.target.closest('label[for="compassToggle"]'))) return;
     cleanup();
     requestCompassPermission();
   };
-  document.addEventListener("pointerdown", onGesture, true);
+  document.addEventListener("touchend", onGesture, true);
+  document.addEventListener("click", onGesture, true);
   document.addEventListener("keydown", onGesture, true);
 }
 
@@ -1446,10 +1452,13 @@ function requestCompassPermission(){
       toast("未获得方向权限，无法使用朝向旋转");
     }
   }).catch(()=>{
-    c.state = "denied";
+    // 系统拒绝可能只是这次手势未满足授权条件（NotAllowedError），
+    // 不能当成永久拒绝：回到待授权并重新监听下一次点击，避免用户必须去设置里手动开开关。
+    c.state = "prompt";
     c.enabled = false;
     renderCompassButton();
-    toast("未获得方向权限，无法使用朝向旋转");
+    armCompassAutoPrompt();
+    toast("未获得方向权限，请再次点击页面重试");
   });
 }
 

@@ -20,7 +20,7 @@
 - 设备支持指南针时，设置中的“使用陀螺仪”开关**默认开启**（除非用户上次手动关闭）；地图旋转使屏幕上方对应设备当前朝向。
 - 文字、房间号、起终点和换层标记**保持正立**；路线、房间轮廓随地图旋转。
 - 设备不支持时，开关为灰色禁用态；点击弹出说明（不会开启）。
-- iOS 13+ 需要用户手势授权：首次触摸或按键页面时自动调用 `DeviceOrientationEvent.requestPermission()`；也可在设置中点击开关重新授权。
+- iOS 13+ 需要用户手势授权：首次轻触/点击（`touchend` / `click`）或按键页面时自动调用 `DeviceOrientationEvent.requestPermission()`；也可在设置中点击开关重新授权。不能在页面加载时无交互弹出授权框。
 
 ## 2. 方向数据
 
@@ -40,7 +40,9 @@
 不能只看 `DeviceOrientationEvent` 是否存在（桌面浏览器常有构造函数但没有传感器）。检测流程：
 
 1. 没有 `DeviceOrientationEvent`，或 `window.isSecureContext === false` → 不支持（提示 HTTPS）。
-2. iOS 且存在 `requestPermission` → `prompt` 状态，设置中开关显示“需要授权”；监听用户首次触摸 / 按键后自动请求权限。
+2. iOS 且存在 `requestPermission` → `prompt` 状态，设置中开关显示“需要授权”；监听用户首次轻触 / 点击（`touchend` / `click`）或按键后自动请求权限。
+   - 必须使用 `touchend` / `click`，不能用 `pointerdown`：触摸时 `pointerdown` 早于 `pointerup`，此时尚未产生 transient activation，iOS 会以 `NotAllowedError` 拒绝请求，表现为弹不出授权框。
+   - 请求被系统以 `NotAllowedError` 拒绝时回到 `prompt` 并重新监听下一次点击，不写入“已关闭”偏好；只有真正得到 `denied` 才记为拒绝。
 3. 其余情况监听 1.8 s：
    - 收到有效 heading → `supported`，按偏好决定默认开关；
    - 超时没有任何有效事件 → `unsupported`。
@@ -152,7 +154,7 @@ PERF n=38 p50=9.8 p90=21.0 max=41.1 >33ms=2 LoAFmax=103.5
 ## 9. 已知限制
 
 - 传感器需要 HTTPS 或 localhost；用 `file://` 打开单文件时，部分移动浏览器不会提供方向数据（开关会显示禁用）。
-- iOS 必须在用户手势中授权；页面加载后会在用户首次触摸或按键时自动请求，无法在无交互时弹出权限框。
+- iOS 必须在用户手势中授权；页面加载后会在用户首次轻触 / 点击或按键时自动请求，无法在无交互时弹出权限框。若请求因缺少用户手势被系统拒绝，会保持待授权并在下一次点击时重试，无需进入设置手动开启。
 - 桌面设备通常没有指南针，会显示禁用。
 - `screen.orientation.angle` 的补偿方向在不同浏览器实现上可能有差异；如在横屏发现固定偏移，可在 `readHeading()` 中调整符号。
 - 地图旋转只在导航模式生效；规划页保持正北，便于对照楼层平面。
