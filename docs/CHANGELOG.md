@@ -1,5 +1,54 @@
 # 变更记录
 
+## v2.32 — 2026-12-06
+
+### M5 文档收口与回归（真机验收按用户决定不执行）
+
+- `docs/INERTIAL.md` 补全为最终形态：参数与默认值表、误差预算公式与 `τ=3 m` 取值表、确认单元/状态机、生命周期与降级、已知限制、六个 `?pdr=` 入口及是否写 localStorage、合成回归数值。
+- 规划书 §9 的开放问题固化为已定决策：地图不自动跟随、提供“回到我的位置”（导航且 PDR 有位置时显示，点击居中当前楼层与 40 m 视野，不改路线/导航步骤/确认状态）、确认模式默认自动、正常使用不记录轨迹（轨迹只在 `?pdr=record` / `?pdr=eval` 中产生）、不做语音播报、σ>3 m 强制确认且禁止自动推进。核对 `65-settings.js` / `26-checkpoint.js` 默认值一致，未改算法。
+- 新增导航顶部“回到我的位置”按钮：仅 `state.nav.active` 且 PDR 有已知位置时可见；确认卡片打开时把位置点落在卡片上方可视区；点击只移动视野，不触发指南针授权、不改变 `nav.index` 或确认计时。
+- `?pdr=calib` **不单独提供**：20 m 走廊校准只在 设置 → 惯性定位（实验）内，理由是没有 URL 参数可提供“已知 20 m”地面真值；规划书 3.2 的轴向/符号检查归入未执行的 M4。README/BUILD/INERTIAL/M4_TEST 已同步说明。
+- `docs/M4_TEST.md` 保留为可复用协议，标题与状态改为“待执行，备用”；README、INERTIAL、M4_TEST 顶部统一标注“真机验收（M4）按用户决定未执行；全部精度数字来自合成轨迹”。
+- README/ARCHITECTURE/BUILD 与代码对齐：脚本数 15、补充 `28-pdr-tools.js`、`?pdr=` 入口表、单文件约 1.63 MB、惯性定位为实验功能。
+- 回归（全部合成/桌面）：`?pdr=sim` 直线终点 1.51 m、L 形 0.43 m、闭环 0.44 m，步数 F1 1.000；`?pdr=e2e` 直线 3 次确认/0.51 m、L 形 4 次/1.21 m、磁干扰 L 37.1→18.6 m、迷路恢复、短单元 auto 10/12；`?perf=1` 旋转 p90 16.8 ms、PDR 导航 p90 17.2 ms，>33 ms 均为 0；正常浏览不监听传感器，隐藏暂停/回前台恢复/结束停止，桌面无传感器降级不崩；单文件 1,704,491 字节，无外链资源。
+- 仍存在的缺口：真机未验收、粒子滤波未实现、楼层自动识别未做、68 条房间无坐标、传感器中途失效无独立超时。
+
+## v2.31 — 2026-12-06
+
+### M4 真机测试工具（eval / report / 录制增强）
+
+- 新增 `src/js/28-pdr-tools.js`：`?pdr=eval` 地图按顺序打真值点，逐点输出沿路/横向误差、终点误差、步数、确认次数、σ、lost/偏航次数；真值、对比结果、传感器录制分别存 `szzx.pdr.truth.*` / `szzx.pdr.eval.*` / `szzx.pdr.rec.*`，可下载 JSON / CSV。
+- `?pdr=report`：导航结束后显示本次步行摘要卡（距离、步数、确认 auto/manual、平均/最大 σ、lost/偏航），可导出 JSON；正常用户只看到摘要，不显示调试细节。
+- 录制 JSONL：`meta` 增加设备信息（UA、平台、语言、屏幕角、视口、DPR、事件数）；确认动作 `arrived / notYet / lost / anchored` 作为 `type:"event"` 行写入，含确认点、σ、步数、楼层；旧 JSONL 回放保持兼容。
+- 合成 `?pdr=eval&synthetic=1` / `?pdr=report&synthetic=1` 仅用于验证工具与 UI，结果显式标注 `synthetic:true`，不代表真机精度。
+- 新增 `docs/M4_TEST.md`：三条路线、设备矩阵、通过标准、打真值/录制/导出步骤与“没有真机数据前不得下结论”的纪律；README/BUILD/INERTIAL 补充调试入口。
+- 涉及文件：`src/js/28-pdr-tools.js`、`25-inertial.js`、`26-checkpoint.js`、`60-navigation.js`、`src/index.html`、`docs/M4_TEST.md`、`docs/INERTIAL.md`、`docs/BUILD.md`、`README.md`，重新构建 `index.html`。
+
+## v2.30 — 2026-12-06
+
+### 误差驱动确认与导航 UI（M2.5 + M3，实验）
+
+- 新增 `src/js/26-checkpoint.js`：3.10 的 `L = clamp(√(max(0, τ²−σ₀²))/α_eff, 12, 50)`、κ_h 航向惩罚、确认单元规划（转角/换层/出入口/终点优先，长直道按 L 切）、`walking / approaching / confirm / paused / lost` 状态机、auto/always/manual 三档、20 s 超时降级、文案生成。
+- 导航 UI：PDR 位置点、朝向扇形、按米数绘制的误差圈、下一个确认点标记；确认卡片“到了 / 还没到 / 我迷路了”；实际剩余/已走距离、偏航提示；迷路时列出当前楼层附近 POI 并可一键锚定。
+- 设置：惯性定位开关、确认模式、行走方向偏移、身高、20 m 走廊校准、σ/置信度/L 状态行。
+- 生命周期：开始导航才启动运动传感器（iOS 在手势内 `requestPermission`）；结束导航、页面隐藏时停止/暂停；正常浏览页面不监听传感器；桌面无传感器 4 s 后明确降级。
+- 新增 `?pdr=policy`（σ₀/α/κ_h/L/nextS 实时面板）与 `?pdr=e2e`（直线/L 形/磁干扰/迷路恢复/短单元自动推进，输出 `window.__pdrEval` 与 `#pdrEvalJson`）；保留 `?pdr=sim`。
+- 合成验收：102.4 m 直线确认 3 次、确认点最大误差 0.51 m；107.2 m L 形确认 4 次、最大 1.21 m；磁干扰 L 37.1→18.6 m；偏 8 m 后 lost 并恢复；7 m 短单元自动推进 10/10 正确。
+- 新增/修改文件：`src/js/26-checkpoint.js`、`25-inertial.js`、`40-route-render.js`、`60-navigation.js`、`65-settings.js`、`00-data.js`、`src/index.html`、`src/styles/navigation.css`、`src/styles/settings.css`、`docs/INERTIAL.md`、`docs/ARCHITECTURE.md`、`docs/BUILD.md`；重新构建 `index.html`。
+- 真实手机数据仍未录制，M4 再做。
+
+## v2.29 — 2026-12-06
+
+### 新增惯性导航 PDR 核心（M0–M2，实验）
+
+- 新增 `src/js/25-inertial.js`：`?pdr=record` 录制 JSONL、`?pdr=replay=` 回放、`?pdr=sim` 合成轨迹驱动完整管线并输出 `window.__pdrEval`。
+- M1：姿态投影/互补滤波、磁质量分、静止冻结、去重力、自适应峰值步态、速度自适应 Weinberg 步长、20 m 走廊校准。
+- M2：按 3.1 坐标约定做 PDR；每层 2 m 网格索引最近可通行边，按 3.6 A 三档投影吸附；连续偏航/越界进入 `lost`，提供锚点与重定位接口；粒子滤波只留 v1.5 开关。
+- `15-compass.js` 增加原始磁航向与 `onHeading` / `getFusedHeading` / `compassQuality` 钩子；PDR 接管时不再二次 EMA。
+- 只增加调试面板/覆盖层，不改变导航 UI 交互；M2.5 确认策略与 M3 导航联动未实现。
+- 合成数据验收：直线 100 m 终点 1.51 m、L 形 0.43 m、闭环 0.44 m，步数 F1 均为 1.000；单步 ≤ 0.1 ms（p95）。
+- 新增 `docs/INERTIAL.md`；真实手机数据仍需用户用 `?pdr=record` 录制。
+
 ## v2.28 — 2026-12-05
 
 ### 文档同步：对齐当前代码与地图/房间数据

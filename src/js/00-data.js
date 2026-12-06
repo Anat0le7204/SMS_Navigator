@@ -48,7 +48,77 @@ const state = {
     listening: false,
     hasSignal: false,
     lastEvent: 0,
-    sim: false
+    sim: false,
+    rawHeading: null,      // 未平滑的磁航向，供 PDR 融合使用
+    rawAt: 0,
+    rawAbsolute: false
+  },
+  // PDR（M0–M2）：默认完全关闭，只有 ?pdr=… 或显式调用接口时才监听传感器
+  inertial: {
+    state: "off",          // off | active | paused | lost | unsupported | denied
+    enabled: false,
+    mode: "off",           // off | live | replay | sim
+    heading: 0,            // 融合航向（0=北，顺时针）
+    headingSrc: "mag",     // mag | gyro | fused
+    headingBias: 0,        // 地图方向约束产生的航向修正（度）
+    ownsHeading: false,    // 为真时 15-compass 不再二次平滑，直接采用融合输出
+    quality: 0,            // 磁航向质量 0..1
+    pos: {x: 0, y: 0},     // 地图单位（分米）
+    floor: "L2",
+    anchor: null,          // {x,y,floor}
+    sigma: 2,              // 当前 1σ（米）
+    sigma0: 1,             // 上次锚定后的 1σ（米）
+    alpha: 0.06,           // 相对里程误差
+    tau: 3,
+    steps: 0,
+    distance: 0,           // 已走（米）
+    speed: 0,              // 步速（米/秒）
+    lastStepAt: 0,
+    lastStepWallAt: 0,     // 最近一步的真实时间（确认卡片判断“确实在走”）
+    offset: 0,             // 手机朝向与行走方向的夹角（度）
+    height: 170,           // 身高（厘米），未校准时按身高微调步长
+    pref: {enabled: false, mode: "auto", offset: 0, height: 170},
+    pausedBy: "",          // 页面隐藏等原因暂停时记录来源
+    lost: false,
+    lostSteps: 0,
+    confidence: 1,
+    lastMatch: null,
+    calib: null,
+    samples: 0,
+    t0: null,
+    lastSampleAt: 0,
+    initHeading: false,
+    lastHeadingT: 0,
+    rotationRate: null,
+    lastMagErr: 0,
+    stepMs: [],
+    detected: [],
+    path: [],
+    lostAtStep: 0,
+    calibRun: null,
+    attitude: {alpha: 0, beta: 0, gamma: 0, absolute: false, screenAngle: 0},
+    det: { walking: false, pending: [], buf: [], peak: null, lastStepAt: 0, freq: 0, amp: 0, stationary: false, gravity: null, magHist: [], motionVar: 0},
+    // M2.5：误差预算与确认单元状态；mode 是 auto/always/manual 三档
+    checkpoint: {
+      mode: "auto",
+      state: "walking",    // walking | approaching | confirm | paused | lost
+      nextS: 0,
+      unitEndS: 0,
+      lMax: 47,
+      lastConfirmAt: 0,
+      lastResult: null,
+      confirmCount: 0,
+      autoCount: 0,
+      notYetCount: 0,
+      timeouts: 0,
+      autoPaused: false,
+      s: 0,
+      dRoute: 0,
+      offSteps: 0,
+      planFromS: 0,
+      forceL: 0,
+      finished: false
+    }
   }
 };
 

@@ -14,6 +14,10 @@
 
 </div>
 
+> **验收状态（2026-12-06）：真机验收（M4）按用户决定未执行；全部精度数字来自合成轨迹。**
+> 惯性定位（PDR）为实验功能，合成轨迹只能证明工具链与策略可运行，**不代表任何真机精度**。
+> 真机采集协议保留在 [docs/M4_TEST.md](docs/M4_TEST.md)，状态为「待执行，备用」。
+
 ![规划界面](docs/images/screenshot-planning.png)
 
 <details>
@@ -46,8 +50,9 @@
 - 🚶 **分步步行指引** —— Dijkstra 最短路 + 转角识别，每步给出方向、距离、所在楼层，换层单独成步（“走楼梯 A2，上 1 层”）。
 - 📱 **移动端路线预览** —— 手机首页上半屏为地图、下半屏为起终点与「查看路线 / 开始导航」；点「查看路线」进入全屏地图 + 可折叠路线卡，支持单指拖拽、双指缩放与横屏布局。
 - 🧭 **指南针朝向旋转** —— 默认授权陀螺仪；Android / 桌面检测到传感器后自动开启，iOS 在首次轻触 / 点击页面时自动请求权限。导航模式下地图随设备朝向旋转，文字与标记保持正立。
-- ⚙️ **设置与反馈** —— 地图右上角提供设置与反馈入口；设置弹窗集中放置校徽、陀螺仪、教学楼电梯、距离说明和项目仓库，反馈按钮直达问卷。
-- 📴 **离线单文件** —— 数据、样式、脚本、校徽全部内联，约 1.5 MB，零网络请求，拷贝即用。
+- 🧪 **惯性定位 PDR（实验）** —— 计步 + 融合航向 + 路网投影吸附，按 1σ 误差自动决定下一次确认的疏密；导航中提供“回到我的位置”，设置内提供开关、确认模式、行走方向、身高与 20 m 走廊校准。仅在导航且主动开启时监听传感器，正常浏览不采集、不落盘轨迹；**真机精度尚未验收**。
+- ⚙️ **设置与反馈** —— 地图右上角提供设置与反馈入口；设置弹窗集中放置校徽、陀螺仪、教学楼电梯、惯性定位、距离说明和项目仓库，反馈按钮直达问卷。
+- 📴 **离线单文件** —— 数据、样式、脚本、校徽全部内联，约 1.63 MB，零网络请求，拷贝即用。
 - 🏫 **学生友好的楼层策略** —— 默认不使用教学楼电梯（学生走楼梯），可切换「使用教学楼电梯」（教职工 / 访客）；宿舍、行政楼、文体楼等其他楼栋电梯不受该开关限制。
 
 ## 快速开始
@@ -131,7 +136,7 @@ python scripts/build_data.py   # 从 onemap.top 重新抽取地图数据
 python scripts/check_rooms.py  # 校验 data/room.json（字段/分类/可定位性）
 ```
 
-开发调试参数（追加到 URL）：`?demo=0`（关闭示例路线）、`?start=南门&end=D202`（预填起终点）、`?f=L2&z=1.2&cx=4000&cy=4000`（指定初始楼层/缩放/中心）、`?compass=sim&heading=90`（模拟朝向）、`?nav=1`（直接进入导航）、`?perf=1`（旋转性能探针）。详见 [docs/BUILD.md](docs/BUILD.md)。
+开发调试参数（追加到 URL）：`?demo=0`（关闭示例路线）、`?start=南门&end=D202`（预填起终点）、`?f=L2&z=1.2&cx=4000&cy=4000`（指定初始楼层/缩放/中心）、`?compass=sim&heading=90`（模拟朝向）、`?nav=1`（直接进入导航）、`?perf=1`（旋转性能探针）、`?pdr=sim` / `record` / `replay=` / `policy` / `e2e` / `eval` / `report`（惯性导航 M0–M4 调试；`?pdr=calib` 不单独提供，20 m 走廊校准在 **设置 → 惯性定位（实验）** 内）。详见 [docs/BUILD.md](docs/BUILD.md)、[docs/INERTIAL.md](docs/INERTIAL.md) 与 [docs/M4_TEST.md](docs/M4_TEST.md)。
 
 ## 项目结构
 
@@ -160,6 +165,8 @@ python scripts/check_rooms.py  # 校验 data/room.json（字段/分类/可定位
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 架构说明：模块划分、数据流、路径模型、导航状态机 |
 | [docs/DATA.md](docs/DATA.md) | 数据说明：地图来源、楼层编码、路网与跨层推断、房间目录格式 |
 | [docs/COMPASS.md](docs/COMPASS.md) | 指南针与朝向旋转：检测/授权、旋转实现、性能修复与调试 |
+| [docs/INERTIAL.md](docs/INERTIAL.md) | 惯性导航 PDR（实验）：参数与默认值、采集/回放、航向与步态、投影吸附、误差预算与确认策略、降级与已知限制、合成回归 |
+| [docs/M4_TEST.md](docs/M4_TEST.md) | M4 真机验收协议（**待执行，备用**）：三条路线、设备矩阵、通过标准、打真值/录制/导出步骤、结论纪律 |
 | [docs/BUILD.md](docs/BUILD.md) | 构建与开发：预览、打包、调试参数、新增模块约定 |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | 变更记录（语义化版本） |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 贡献指南与文档规范 |
@@ -169,6 +176,9 @@ python scripts/check_rooms.py  # 校验 data/room.json（字段/分类/可定位
 
 **Q：设置里的「使用陀螺仪」不可用？**  
 设备不支持方向传感器，或页面不在 HTTPS / localhost 下（浏览器安全策略）。iPhone / iPad 需在首次轻触 / 点击页面时允许方向权限（页面加载时无法无交互弹出授权框）；若拒绝过，可在设置中点击陀螺仪开关重试。详见 [docs/COMPASS.md](docs/COMPASS.md)。
+
+**Q：惯性定位准不准？为什么文档里没有真机精度？**  
+真机验收（M4）按用户决定未执行，仓库内所有 PDR 精度数字都来自 `?pdr=sim` / `?pdr=e2e` / `?pdr=eval&synthetic=1` 的合成轨迹，只能说明算法链路和确认策略可运行，不能当作真机结论。真机采集与判定标准见 [docs/M4_TEST.md](docs/M4_TEST.md)（待执行，备用）；已知限制见 [docs/INERTIAL.md](docs/INERTIAL.md) 第 9 节。
 
 **Q：每年班级 / 教室变动了怎么办？**  
 只改 `data/room.json`（房间编号 → 名称 → 分类），然后运行 `python scripts/check_rooms.py` 校验、`python scripts/build.py` 重新打包。业务代码无需改动。

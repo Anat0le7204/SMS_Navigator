@@ -35,6 +35,29 @@ function compassSupported(){
   return state.compass.state === "supported" || state.compass.sim;
 }
 
+/* PDR 融合层需要“未平滑”的磁航向与质量分；这里只提供钩子，平滑仍由 25-inertial 统一负责，
+   避免指南针 EMA 与互补滤波各平滑一次造成滞后与双重衰减。 */
+const headingSubs = new Set();
+function onHeading(cb){
+  headingSubs.add(cb);
+  return () => headingSubs.delete(cb);
+}
+function emitHeading(h){
+  for(const cb of headingSubs){ try{ cb(h); }catch(_){} }
+}
+function getFusedHeading(){
+  const s = state.inertial;
+  return s && s.ownsHeading ? s.heading : state.compass.heading;
+}
+function compassQuality(){
+  const s = state.inertial;
+  if(s && s.ownsHeading) return s.quality;
+  const c = state.compass;
+  if(!c.hasSignal) return 0;
+  if(Date.now() - (c.lastEvent || 0) > 1500) return 0.1;
+  return c.rawAbsolute ? 0.8 : 0.5;
+}
+
 function readHeading(e, absoluteEvent){
   if(!e) return null;
   if(typeof e.webkitCompassHeading === "number" && isFinite(e.webkitCompassHeading) && e.webkitCompassHeading >= 0){
@@ -49,10 +72,22 @@ function readHeading(e, absoluteEvent){
   return null;
 }
 
-function setCompassHeading(h, snap){
+function setCompassHeading(h, snap, absolute){
   const c = state.compass;
   h = norm360(h);
-  if(snap || !c.hasSignal){
+  const first = !c.hasSignal;
+  // 先记录原始值：PDR 互补滤波用原始磁航向作观测，不用 c.heading 的 EMA 输出
+  c.rawHeading = h;
+  c.rawAt = performance.now();
+  c.rawAbsolute = !!absolute;
+  c.hasSignal = true;
+  c.lastEvent = Date.now();
+  // PDR 接管航向时，地图旋转直接使用融合结果；这里不能再套一层 EMA
+  if(state.inertial && state.inertial.ownsHeading){
+    if(state.nav.active && c.enabled) startCompassTick();
+    return;
+  }
+  if(snap || first){
     c.heading = h;
   } else {
     // 平滑系数按事件间隔归一化：不同设备的采样率（20–60Hz）下跟随速度一致
@@ -63,8 +98,6 @@ function setCompassHeading(h, snap){
     c.heading = norm360(c.heading + d * k);
   }
   c.lastHeadingAt = performance.now();
-  c.hasSignal = true;
-  c.lastEvent = Date.now();
   if(state.nav.active && c.enabled) startCompassTick();
 }
 
@@ -139,9 +172,11 @@ function armCompassAutoPrompt(){
   const onGesture = e => {
     const c = state.compass;
     if(c.state !== "prompt" || c.enabled){ cleanup(); return; }
-    // 让设置里的「使用陀螺仪」开关自己触发授权，避免重复请求
+    // 让设置里的「使用陀螺仪」开关自己触发授权，避免重复请求；
+    // “回到我的位置”只是移动视野，不应顺带触发指南针授权并覆盖本次取景。
     if(e && e.target && e.target.closest &&
-       (e.target.closest("#compassToggle") || e.target.closest('label[for="compassToggle"]'))) return;
+       (e.target.closest("#compassToggle") || e.target.closest('label[for="compassToggle"]') ||
+        e.target.closest("#pdrRecenter"))) return;
     cleanup();
     requestCompassPermission();
   };
@@ -196,7 +231,7 @@ function startCompassSensor(){
     }
     const h = readHeading(e, e.type === "deviceorientationabsolute");
     if(h == null) return;
-    setCompassHeading(h);
+    setCompassHeading(h, false, e.type === "deviceorientationabsolute" || e.absolute === true);
   };
   window.addEventListener("deviceorientationabsolute", onOrient, true);
   window.addEventListener("deviceorientation", onOrient, true);
@@ -300,7 +335,7 @@ function initCompass(){
     }catch(_){}
   }
 
-  if(sim === "sim" || sim === "1"){
+  if(sim === "sim" || sim === "1" || params.get("pdr") === "sim"){
     c.sim = true;
     c.state = "supported";
     c.enabled = true;
@@ -362,7 +397,7 @@ function initCompass(){
     if(h == null) return;
     cleanup();
     c.state = "supported";
-    setCompassHeading(h, true);
+    setCompassHeading(h, true, e.type === "deviceorientationabsolute" || e.absolute === true);
     const stored = loadCompassPref();
     c.enabled = stored !== "0";
     renderCompassButton();

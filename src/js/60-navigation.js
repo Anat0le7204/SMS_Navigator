@@ -5,6 +5,7 @@ const navText = $("navText"), navMeta = $("navMeta"), navArrow = $("navArrow"),
       navRemain = $("navRemain"), navHint = $("navHint"), navBar = $("navBar"),
       navThumbMap = $("navThumbMap"), navThumbCap = $("navThumbCap"),
       navPrev = $("navPrev"), navNext = $("navNext");
+const navConfirm = $("navConfirm");
 
 let navFromPreview = false;   // 本次导航是否由手机端路线预览进入
 
@@ -135,6 +136,7 @@ function renderNav(){
   else if(st.type === "entry") pills.push(`<span class="nav-pill warm">出入</span>`);
   if(st.floorName) pills.push(`<span class="nav-pill">${esc(st.floorName)}</span>`);
   if(st.sub) pills.push(`<span class="nav-pill">${esc(st.sub)}</span>`);
+  if(state.inertial.enabled) pills.push(`<span class="nav-pill pdr-pill" id="navPdrPill">σ ${state.inertial.sigma.toFixed(1)} m</span>`);
   navMeta.innerHTML = pills.join("");
 
   navThumbMap.innerHTML = thumbSvg(st);
@@ -157,8 +159,35 @@ function renderNav(){
 
   navPrev.disabled = i <= 0;
   const isLast = i >= steps.length - 1;
-  navNext.classList.toggle("primary", !isLast);
+  navNext.classList.toggle("primary", !isLast || state.inertial.enabled);
   navNext.innerHTML = isLast ? "完成" : "下一步";
+  if(typeof cpUpdateNavDom === "function") cpUpdateNavDom();
+  if(typeof renderPdr === "function") renderPdr();
+  pdrRecenterSync();
+}
+
+/* M3：用 PDR 的实际进度覆盖静态剩余距离；只在导航模式、惯性定位开启时生效。
+   直接改 DOM，不重建缩略图，避免每一步都重排。 */
+function cpUpdateNavDom(){
+  if(!state.nav.active || !state.route || !state.inertial.enabled) return;
+  const st = state.inertial, cp = st.checkpoint;
+  if(!cp || !cp.unit) return;
+  const total = Math.max(1, state.route.distance);
+  const s = clamp(cp.s || 0, 0, total);
+  const remain = Math.max(0, total - s);
+  if(navRemain){
+    navRemain.innerHTML = `剩余 ${fmtM(remain)} <small>已走 ${fmtM(st.distance || 0)}</small>`;
+  }
+  if(navBar) navBar.style.width = ((s / total) * 100).toFixed(1) + "%";
+  const hint = cpNavHint();
+  if(navHint) navHint.textContent = hint || "沿蓝色路线前进，可点“上一步 / 下一步”切换";
+  const pill = $("navPdrPill");
+  if(pill) pill.innerHTML = `σ ${st.sigma.toFixed(1)} m · ${cpConfidenceLabel(st.sigma)}`;
+  if(navNext && state.inertial.enabled){
+    if(cp.state === "confirm"){ navNext.innerHTML = "到了"; navNext.classList.add("primary"); }
+    else if(cp.finished){ navNext.innerHTML = "完成"; }
+  }
+  pdrRecenterSync();
 }
 
 function startNavigation(){
@@ -178,11 +207,14 @@ function startNavigation(){
     startCompassSensor();
     startCompassTick();
   }
+  // 必须在点击手势内同步触发 iOS 的传感器授权；未开启惯性定位时不会监听任何运动传感器
+  if(typeof pdrNavStart === "function") pdrNavStart();
 }
 
 function exitNavigation(silent){
-  const fromPreview = navFromPreview;
+  const fromPreview = navFromPreview, showReport = state.inertial.mode === "live" || state.inertial.mode === "e2e";
   navFromPreview = false;
+  if(typeof pdrNavStop === "function") pdrNavStop();
   state.nav.active = false;
   document.body.classList.remove("navigating");
   navLayer.classList.remove("show");
@@ -198,6 +230,7 @@ function exitNavigation(silent){
     } else {
       fitRoute();
     }
+    if(showReport && typeof pdrReportShow === "function") pdrReportShow({auto: true});
   }
 }
 
@@ -207,20 +240,65 @@ function refitNavForCompass(){
   if(st) fitStepNav(st);
 }
 
-function navTo(i){
+function navTo(i, opts){
   if(!state.nav.active || !state.route) return;
   const steps = state.route.steps;
   const n = clamp(i, 0, steps.length - 1);
   state.nav.index = n;
+  if(!(opts && opts.cp) && typeof cpJumpToStep === "function") cpJumpToStep(n);
   focusStep(n, {nav:true});
 }
 
 function navStep(delta){
   if(!state.nav.active || !state.route) return;
+  // 确认卡片打开时，“下一步”等价于“到了”，避免重复跳步
+  if(delta > 0 && typeof cpNextIsConfirm === "function" && cpNextIsConfirm()){
+    cpArrived();
+    return;
+  }
   const last = state.route.steps.length - 1;
   if(delta > 0 && state.nav.index >= last){ exitNavigation(); return; }
   navTo(state.nav.index + delta);
 }
+
+/* “回到我的位置”只在导航且 PDR 有已知位置时出现；只移动视野，
+   不改 nav.index、不重置确认状态，也不开启自动跟随。 */
+function pdrRecenterVisible(){
+  const st = state.inertial;
+  return !!(state.nav.active && st.enabled && st.anchor && st.state !== "off" && st.state !== "unsupported" &&
+    st.pos && isFinite(st.pos.x) && isFinite(st.pos.y));
+}
+function pdrRecenterSync(){
+  const btn = $("pdrRecenter");
+  if(!btn) return;
+  const show = pdrRecenterVisible();
+  if(btn.hidden === show) btn.hidden = !show;
+}
+function pdrRecenter(){
+  const st = state.inertial;
+  if(!pdrRecenterVisible()) return;
+  if(st.floor && FLOOR_BY_ID.has(st.floor) && state.floor !== st.floor){
+    state.floor = st.floor;
+    renderFloor(); renderRoute();
+    if(typeof updateRailDots === "function") updateRailDots();
+  }
+  // 40 m × 40 m 视野：位置点、误差圈与附近路网都在卡片之间的可视区里
+  const half = 20 * UNIT;
+  fitBounds([st.pos.x - half, st.pos.y - half, st.pos.x + half, st.pos.y + half], 18, 3.2, navInsets());
+  // 手机竖屏的确认卡片会盖住导航可视区中心；把位置点抬到卡片上方，
+  // 只平移视野，不关闭卡片、不改确认状态。
+  if(navConfirm && navConfirm.classList.contains("show")){
+    const r = navConfirm.getBoundingClientRect(), {h} = containerSize();
+    const ay = state.view.ay == null ? h/2 : state.view.ay;
+    const banner = document.querySelector(".nav-banner");
+    const top = banner ? banner.getBoundingClientRect().bottom + 12 : 0;
+    const targetY = top + (r.top - 12 - top) / 2;
+    const dy = targetY - ay;
+    if(Math.abs(dy) > 1){ state.view.y += dy; applyView(); }
+  }
+  pdrRecenterSync();
+}
+if($("pdrRecenter")) $("pdrRecenter").addEventListener("click", pdrRecenter);
 
 navPrev.addEventListener("click", ()=>navStep(-1));
 navNext.addEventListener("click", ()=>navStep(1));
@@ -236,4 +314,11 @@ document.addEventListener("keydown", e=>{
 /* 点击摘要卡里的“开始导航” */
 summaryEl.addEventListener("click", e=>{
   if(e.target.closest("[data-start-nav]")) startNavigation();
+});
+
+window.__navStatus = ()=>({
+  active: state.nav.active, index: state.nav.index,
+  steps: state.route ? state.route.steps.length : 0,
+  preview: state.preview.open, floor: state.floor,
+  navNext: navNext ? navNext.textContent : "", navHint: navHint ? navHint.textContent : ""
 });
