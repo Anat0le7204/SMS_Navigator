@@ -136,7 +136,7 @@ python scripts/build_data.py   # 从 onemap.top 重新抽取地图数据
 python scripts/check_rooms.py  # 校验 data/room.json（字段/分类/可定位性）
 ```
 
-开发调试参数（追加到 URL）：`?demo=0`（关闭示例路线）、`?start=南门&end=D202`（预填起终点）、`?f=L2&z=1.2&cx=4000&cy=4000`（指定初始楼层/缩放/中心）、`?compass=sim&heading=90`（模拟朝向）、`?nav=1`（直接进入导航）、`?perf=1`（旋转性能探针）、`?pdr=sim` / `record` / `replay=` / `policy` / `e2e` / `eval` / `report`（惯性导航 M0–M4 调试；`?pdr=calib` 不单独提供，20 m 走廊校准在 **设置 → 惯性定位（实验）** 内）。详见 [docs/BUILD.md](docs/BUILD.md)、[docs/INERTIAL.md](docs/INERTIAL.md) 与 [docs/M4_TEST.md](docs/M4_TEST.md)。
+开发调试参数（追加到 URL）：`?demo=0`（关闭示例路线）、`?start=南门&end=D202`（预填起终点）、`?f=L2&z=1.2&cx=4000&cy=4000`（指定初始楼层/缩放/中心）、`?compass=sim&heading=90`（模拟朝向）、`?compass=check`（指南针/原地转圈自动检查）、`?nav=1`（直接进入导航）、`?perf=1`（旋转性能探针）、`?pdr=sim` / `record` / `replay=` / `policy` / `e2e` / `eval` / `report`（惯性导航 M0–M4 调试；`?pdr=calib` 不单独提供，20 m 走廊校准在 **设置 → 惯性定位（实验）** 内）。详见 [docs/BUILD.md](docs/BUILD.md)、[docs/INERTIAL.md](docs/INERTIAL.md) 与 [docs/M4_TEST.md](docs/M4_TEST.md)。
 
 ## 项目结构
 

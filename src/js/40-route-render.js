@@ -129,7 +129,9 @@ function renderPdr(){
   }
   const s = Math.max(0.012, state.view.s || 1), k = 1 / s, rot = compassRotationDeg();
   const x = st.pos.x, y = st.pos.y, sigma = clamp(st.sigma || 2, 0.5, 15);
-  const h = norm360(st.heading || 0), low = sigma > 6 || st.lost;
+  // 扇形/箭头显示“实际行走方向”（设备朝向 + 行走方向偏移 + 路网修正），与 PDR 步进投影同一套角度；
+  // 地图旋转仍只跟设备朝向，见 docs/COMPASS.md“屏幕上方 = 设备朝向”。
+  const h = pdrTravelHeading(st), hDevice = norm360(st.heading || 0), low = sigma > 6 || st.lost || st.headingReliable === false;
   const ring = Math.max(sigma * UNIT, 12 * k);
   const coneR = Math.max(10 * UNIT, 44 * k);
   const a0 = (h - 32) * PDR_D2R, a1 = (h + 32) * PDR_D2R;
@@ -160,8 +162,8 @@ function renderPdr(){
   layer.innerHTML = svg;
   layer.dataset.pdr = "1";
   window.__pdrRendered = {sigma: +sigma.toFixed(2), x: +x.toFixed(1), y: +y.toFixed(1),
-    heading: +h.toFixed(1), nextS: +(cp ? cp.nextS : 0).toFixed(1), state: st.checkpoint.state,
-    low};
+    heading: +h.toFixed(1), deviceHeading: +hDevice.toFixed(1), nextS: +(cp ? cp.nextS : 0).toFixed(1), state: st.checkpoint.state,
+    low, headingReliable: st.headingReliable !== false};
   if(typeof pdrRecenterSync === "function") pdrRecenterSync();
 }
 function updatePdrScale(){

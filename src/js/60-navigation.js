@@ -182,7 +182,7 @@ function cpUpdateNavDom(){
   const hint = cpNavHint();
   if(navHint) navHint.textContent = hint || "沿蓝色路线前进，可点“上一步 / 下一步”切换";
   const pill = $("navPdrPill");
-  if(pill) pill.innerHTML = `σ ${st.sigma.toFixed(1)} m · ${cpConfidenceLabel(st.sigma)}`;
+  if(pill) pill.innerHTML = `σ ${st.sigma.toFixed(1)} m · ${cpConfidenceLabel(st.sigma)}` + (st.headingReliable === false ? " · 航向不可靠" : "");
   if(navNext && state.inertial.enabled){
     if(cp.state === "confirm"){ navNext.innerHTML = "到了"; navNext.classList.add("primary"); }
     else if(cp.finished){ navNext.innerHTML = "完成"; }

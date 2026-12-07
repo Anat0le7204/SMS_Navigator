@@ -108,7 +108,9 @@ function pdrSettingsInit(){
   if(off) off.addEventListener("change", ()=>{
     state.inertial.pref.offset = +off.value || 0;
     state.inertial.offset = state.inertial.pref.offset;
-    cpPrefsSave(); pdrRefreshSettings();
+    cpPrefsSave();
+    if(typeof renderPdr === "function") renderPdr();   // 扇形/箭头立即按新偏移重画
+    pdrRefreshSettings();
   });
   const ht = $("pdrHeight");
   if(ht) ht.addEventListener("change", ()=>{

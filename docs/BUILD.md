@@ -68,6 +68,7 @@ index.html
 
 ```text
 ?compass=sim&heading=90     # 模拟支持，固定朝向 90°
+?compass=check              # 自动检查来源换算/屏幕角/环绕/原地转圈，写 window.__compassCheck
 ?compass=unsupported        # 模拟不支持
 ?compass=prompt             # 模拟 iOS 待授权
 ?compass=denied             # 模拟权限被拒绝

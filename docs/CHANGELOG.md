@@ -1,5 +1,18 @@
 # 变更记录
 
+## v2.33 — 2026-12-07
+
+### 修复原地转一圈的航向累积与 iOS 横屏角度
+
+- 航向融合扣除陀螺零偏；磁质量分改为“先扣除 1.5 s 窗口内一致转动，再算残差离散度”，不再把连贯转身当噪声。静止/无步（>0.7 s）时磁修正增益提高到 `4·q`，转完约 0.3 s 回到磁北；残差 <1.2° 死区、单帧修正限幅 18°。合成样本旧算法每圈累积 8.49° / 18.35° / 27.56°，新算法单圈回位 0.05°、连续三圈 0.03°（均 ≤0.05°；反转 0.81°、仅磁 0.98°）。
+- iOS `webkitCompassHeading` 是相对设备物理顶端的角度，横屏补 `screen.orientation.angle`；`webkitCompassAccuracy < 0` 视为无效读数并丢弃。录制 JSONL 增加 `compassAccuracy` 与原始 `webkitCompassHeading`，便于真机复核。
+- 行走方向偏移统一到 `pdrTravelHeading()`：步进投影、朝向扇形/箭头、`cpAutoOk()` 使用同一角度，避免 offset=±90/180 时扇形与轨迹不一致、自动确认恒被拒绝；设置修改后立即重画扇形。
+- 原地旋转保护：偏航角速度 ≥55°/s 持续 650 ms 时不计步，避免转圈时手臂周期性摆动被误检（旧算法约 9 步/圈、漂移约 2 m/圈）；合成含 ±2.2 m/s² 上下摆动的转圈样本新算法 0 步、0 m。
+- 磁干扰不可靠（iOS 精度无效，或质量 <0.25 持续 1.5 s）时：禁止自动推进、缩短确认间距，导航提示与 pill/卡片显示“航向不可靠”；单帧 >30° 磁跳变先保持 3 s 低质量，避免被钢门/电梯拖走。
+- 新增 `?compass=check`：224 条断言，覆盖来源换算/屏幕角/359↔0 环绕/DOM 旋转与 PDR 投影一致/正反转与三圈回位/零位移零误检步/磁跳变降级；结果写入 `window.__compassCheck` 与 `#compassCheckJson`。
+- 回归：`?pdr=sim` 全绿（直线 F1 1.000、终点 1.47 m；L 形 0.44 m；闭环 0.58 m）；`?pdr=e2e` 全绿（直线 3 次/0.51 m，L 形 4 次/1.21 m，磁干扰 L 37.1→18.6 m，lost 恢复，auto 10/12）；`?compass=check` 224/224 PASS；`?compass=sim&heading=90&nav=1&perf=1` p90 7.0–7.2 ms、>33 ms=0；单文件 1,728,126 字节。
+- 涉及文件：`src/js/00-data.js`、`15-compass.js`、`25-inertial.js`、`26-checkpoint.js`、`40-route-render.js`、`60-navigation.js`、`65-settings.js`、`README.md`、`docs/BUILD.md`、`docs/COMPASS.md`、`docs/INERTIAL.md`、`index.html`。**真机验证仍未执行**（M4 待录制），以上均为合成/桌面结果。
+
 ## v2.32 — 2026-12-06
 
 ### M5 文档收口与回归（真机验收按用户决定不执行）

@@ -36,6 +36,7 @@ function cpApplyPrefs(){
 /* 3.10.2 误差预算：σ_along(d)=√(σ₀²+(α_eff d)²)，令 σ_along(L)=τ 反解 L */
 function cpHeadingSigma(){
   const st = state.inertial;
+  if(st.headingReliable === false) return 20;
   let s = 5;
   if(st.headingSrc === "gyro") s = 10;
   else if(st.quality < 0.35) s = 9;
@@ -336,13 +337,14 @@ function cpShowConfirm(P, sigma){
 }
 function cpAutoOk(P, cp, sigma){
   const st = state.inertial;
+  if(st.headingReliable === false) return false;   // 航向不可靠：禁止自动推进，改用强制确认
   if(sigma > CP_TAU_AUTO) return false;
   if(cp.autoPaused) return false;
   if(!st.lastStepWallAt || Date.now() - st.lastStepWallAt > 10000) return false;
   if(cp.unit.endS - cp.s > 1.5) return false;
   if(cp.unit.isEnd) return false;
   const want = cpHeadingAt(cp.unit.endS + 0.2);
-  if(Math.abs(norm180(st.heading - want)) > 20) return false;
+  if(Math.abs(norm180(pdrTravelHeading(st) - want)) > 20) return false;
   return true;
 }
 function cpConfirm(auto, P){
@@ -513,6 +515,7 @@ function cpUpdateUi(){
 }
 function cpNavHint(){
   const st = state.inertial, cp = st.checkpoint;
+  if(st.headingReliable === false) return "航向不可靠：请远离金属、电梯或门框，稍候或换位置；到点请手动确认";
   if(cp.state === "lost") return "定位丢失，选择一个附近地点重新锚定";
   if(cp.state === "paused") return "已暂停推算（静止或页面切后台），走一步后继续";
   if(cp.state === "confirm") return st.checkpoint.timedOut ? "20 秒未确认：继续推算，下一段会缩短" : "到确认点了吗？点“到了”校正位置";
@@ -534,8 +537,8 @@ function cpRenderCard(){
   const title = $("ncTitle"), meta = $("ncMeta"), text = $("ncText");
   const actions = $("ncActions"), pois = $("ncPois");
   if(title) title.textContent = lost ? "定位丢失，选一个附近地点" : `到${unit && unit.landmark ? unit.landmark : "下一个路口"}了吗？`;
-  if(meta) meta.textContent = lost ? `${cpConfidenceLabel(st.sigma)} · σ ±${st.sigma.toFixed(1)} m` :
-    `σ ±${st.sigma.toFixed(1)} m · 距确认点 ${Math.max(0, Math.round((unit ? unit.endS : 0) - cp.s))} m${cp.timedOut ? " · 已超时" : ""}`;
+  if(meta) meta.textContent = (st.headingReliable === false ? "航向不可靠 · " : "") + (lost ? `${cpConfidenceLabel(st.sigma)} · σ ±${st.sigma.toFixed(1)} m` :
+    `σ ±${st.sigma.toFixed(1)} m · 距确认点 ${Math.max(0, Math.round((unit ? unit.endS : 0) - cp.s))} m${cp.timedOut ? " · 已超时" : ""}`);
   if(text) text.textContent = lost ? "点击你附近的门牌/楼梯/教室，把位置锚定到那里。" :
     (unit ? cpCueText(unit, cpParams(), st.sigma) : "");
   if(actions) actions.hidden = lost;
@@ -866,6 +869,7 @@ window.__pdrStatus = ()=>{
   const st = state.inertial, cp = st.checkpoint;
   return {state: st.state, enabled: st.enabled, mode: st.mode, sigma: st.sigma, sigma0: st.sigma0,
     alpha: st.alpha, quality: st.quality, samples: st.samples, lost: st.lost, sensor: pdrSensorOn,
+    gyroBias: st.gyroBias, headingReliable: st.headingReliable !== false, magAccuracy: st.magAccuracy,
     pref: st.pref, checkpoint: {state: cp.state, mode: cp.mode, s: cp.s, nextS: cp.nextS,
       confirmCount: cp.confirmCount, finished: cp.finished, dRoute: cp.dRoute}};
 };

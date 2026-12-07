@@ -47,20 +47,36 @@ function pdrCalibFinish(actualMeters){
   return c;
 }
 /* 姿态与航向融合 */
+const PDR_REST_MAG_GAIN = 4;       // 静止/原地转身时磁航向的收敛增益（1/s）
+const PDR_WALK_MAG_GAIN = 0.03;    // 行走时保留原互补滤波增益，避免改变已验收轨迹
+const PDR_SPIN_RATE = 55;          // 持续转角的偏航角速度阈值（°/s）
+const PDR_SPIN_MS = 650;           // 超过阈值多久判定为原地转身
+const PDR_SPIN_EXIT_RATE = 15;     // 退出原地转身判定的角速度
+const PDR_SPIN_EXIT_MS = 300;
+
+function pdrResting(st, t){
+  return !st.lastStepSampleT || t - st.lastStepSampleT > 700;
+}
 // W3C：R=Rz(alpha)·Rx(beta)·Ry(gamma)，设备系→世界系；世界竖直轴在设备系为 Rᵀ·[0,0,1]。
 function pdrWorldUpInDevice(){
   const a = state.inertial.attitude;
   const b = (a.beta || 0) * PDR_D2R, g = (a.gamma || 0) * PDR_D2R;
   return [-Math.sin(g) * Math.cos(b), Math.sin(b), Math.cos(g) * Math.cos(b)];
 }
-function pdrYawRate(){
+function pdrRawYawRate(){
   const st = state.inertial, rr = st.rotationRate || {alpha: 0, beta: 0, gamma: 0}, u = pdrWorldUpInDevice();
   const up = (rr.beta || 0) * u[0] + (rr.gamma || 0) * u[1] + (rr.alpha || 0) * u[2];
   return -up;
 }
+function pdrYawRate(){
+  // 手机陀螺仪有零偏：不扣除时，每转一圈都会把“零偏×转圈时长”累积进航向，
+  // 表现为转完一圈回到原方向却差几度，多转几圈继续累加。静止时缓慢估计并扣除。
+  return pdrRawYawRate() - (state.inertial.gyroBias || 0);
+}
 function pdrMagHeading(s){
   const o = s && s.deviceorientation;
   if(!o) return null;
+  if(typeof o.compassAccuracy === "number" && o.compassAccuracy < 0) return null;
   if(typeof o.compassHeading === "number" && isFinite(o.compassHeading)) return norm360(o.compassHeading);
   if(typeof o.webkitCompassHeading === "number" && isFinite(o.webkitCompassHeading) && o.webkitCompassHeading >= 0) return norm360(o.webkitCompassHeading);
   if(!o.absolute || typeof o.alpha !== "number" || !isFinite(o.alpha)) return null;
@@ -73,20 +89,43 @@ function pdrUpdateAttitude(s){
     if(typeof o.beta === "number" && isFinite(o.beta)) st.attitude.beta = o.beta;
     if(typeof o.gamma === "number" && isFinite(o.gamma)) st.attitude.gamma = o.gamma;
     st.attitude.absolute = o.absolute === true;
+    st.attitude.accuracy = (typeof o.compassAccuracy === "number" && isFinite(o.compassAccuracy)) ? o.compassAccuracy : null;
   }
   st.attitude.screenAngle = s.screen && typeof s.screen.angle === "number" ? s.screen.angle : pdrScreenAngle();
   st.rotationRate = s.rotationRate || {alpha: 0, beta: 0, gamma: 0};
 }
-function pdrMagQuality(hMag, t){
+function pdrMagQuality(hMag, t, accuracy, yawRate){
   const st = state.inertial;
   if(hMag == null) return 0;
   let q = st.attitude.absolute ? 1 : 0.55;
+  if(accuracy != null){
+    if(accuracy < 0) return 0;                 // iOS 明确说这次读数无效
+    q *= clamp(1 - accuracy / 90, 0.2, 1);     // ±15° 约 0.83
+  }
   const hist = st.det.magHist;
+  // 磁跳变：单帧磁航向变化与陀螺预期不符（>30°）时，先压低质量并保持 3 s。
+  // 电梯/门框/钢结构的持续偏移不会在第一步就把航向拖走，期间确认策略会降级。
+  const prev = hist.length ? hist[hist.length - 1] : null;
+  if(prev){
+    const span = Math.max(0.001, (t - prev[0]) / 1000);
+    const jump = Math.abs(norm180(norm180(hMag - prev[1]) - (yawRate || 0) * span));
+    if(jump > 30) st.magAnomalyAt = t;
+  }
   hist.push([t, hMag]);
   while(hist.length && t - hist[0][0] > 1500) hist.shift();
+  if(st.magAnomalyAt && t - st.magAnomalyAt < 3000) q = Math.min(q, 0.01);
   if(hist.length > 4){
+    // 先用窗口首尾估计一致转动速度并扣除，再算残差离散度。
+    // 否则“原地转一圈”本身会被当成磁噪声，磁修正被降到接近零，转完只能靠陀螺，
+    // 零偏就无法在圈末拉回来（每圈累积几度）。
+    const first = hist[0], last = hist[hist.length - 1];
+    const span = Math.max(0.001, (last[0] - first[0]) / 1000);
+    const rate = norm180(last[1] - first[1]) / span;
     let sx = 0, sy = 0;
-    for(const [, h] of hist){ sx += Math.sin(h * PDR_D2R); sy += Math.cos(h * PDR_D2R); }
+    for(const [tt, h] of hist){
+      const hd = (h - rate * (tt - first[0]) / 1000) * PDR_D2R;
+      sx += Math.sin(hd); sy += Math.cos(hd);
+    }
     const R = Math.hypot(sx, sy) / hist.length;
     const std = Math.sqrt(Math.max(0, -2 * Math.log(Math.max(R, 1e-6)))) * PDR_R2D;
     q *= clamp(1 - std / 45, 0.12, 1);
@@ -98,27 +137,43 @@ function pdrUpdateHeading(s, t){
   const st = state.inertial;
   const dt = st.lastHeadingT ? clamp((t - st.lastHeadingT) / 1000, 0.001, 0.1) : 0;
   st.lastHeadingT = t;
-  const hMag = pdrMagHeading(s), yawRate = pdrYawRate();
+  const hMag = pdrMagHeading(s), rawYaw = pdrRawYawRate(), resting = pdrResting(st, t);
+  const acc = s.deviceorientation ? s.deviceorientation.compassAccuracy : null;
+  // 只在明显静止且几乎不转时估计零偏；转身期间不更新，避免把真实转动当零偏扣掉。
+  if(resting && Math.abs(rawYaw) < 1.5){
+    st.gyroBias = clamp((st.gyroBias || 0) * 0.96 + rawYaw * 0.04, -5, 5);
+  }
+  const yawRate = rawYaw - (st.gyroBias || 0);
   if(!st.initHeading){
     st.heading = hMag != null ? hMag : (state.compass.heading || 0);
     st.headingSrc = hMag != null ? "mag" : "gyro";
     st.quality = hMag != null ? 0.7 : 0;
     st.initHeading = true;
+    st.headingReliable = true;
     if(st.ownsHeading) pdrApplyFusedHeading();
     return;
   }
-  const hGyro = norm360(st.heading + yawRate * dt), q = pdrMagQuality(hMag, t);
+  const hGyro = norm360(st.heading + yawRate * dt), q = pdrMagQuality(hMag, t, acc, yawRate);
   let h = hGyro;
   if(hMag != null && q > 0.01){
     const err = norm180(hMag - hGyro);
     st.lastMagErr = (st.lastMagErr || 0) * 0.9 + Math.abs(err) * 0.1;
-    let K = 0.03 * q;                       // 时间常数约 33 s
-    if(Math.abs(err) > 45) K *= 0.12;       // 疑似磁跳变：短时只信陀螺
-    if(st.det.stationary) K *= 0.25;        // 静止冻结，避免站立时航向抖动
-    h = norm360(hGyro + K * dt * err);
+    // 静止/原地转身时磁航向是唯一的绝对基准，必须跟得上；行走时保持原 0.03 增益，
+    // 不推翻已验收的轨迹。磁质量差时 q 自然把增益压下去。
+    let K = (resting ? PDR_REST_MAG_GAIN : PDR_WALK_MAG_GAIN) * q;
+    if(resting && Math.abs(err) < 1.2) K *= 0.1;     // 小残差死区：站立时不让传感器噪声抖地图
+    if(!resting && Math.abs(err) > 45) K *= 0.12;   // 行走中疑似磁跳变：短时只信陀螺
+    const corr = clamp(K * dt * err, -18, 18);      // 单帧修正限幅，防磁跳变瞬移
+    h = norm360(hGyro + corr);
     st.headingSrc = q > 0.35 ? "fused" : "gyro";
   } else st.headingSrc = "gyro";
   st.heading = h; st.quality = q;
+  st.magAccuracy = (typeof acc === "number" && isFinite(acc)) ? acc : null;
+  // 航向不可靠：iOS 明确无效，或磁质量持续过低。此时确认策略必须降级为手动/强制确认。
+  const bad = (acc != null && acc < 0) || hMag == null || (hMag != null && q < 0.25);
+  if(bad){ if(!st.lowQSince) st.lowQSince = t; }
+  else st.lowQSince = 0;
+  st.headingReliable = !(st.lowQSince && t - st.lowQSince > 1500);
   if(st.ownsHeading) pdrApplyFusedHeading();
 }
 function pdrApplyFusedHeading(){
@@ -128,10 +183,28 @@ function pdrApplyFusedHeading(){
   if(state.nav.active && c.enabled) startCompassTick();
 }
 
+function pdrTravelHeading(st){
+  st = st || state.inertial;
+  return norm360(st.heading + (st.offset || 0) + (st.headingBias || 0));
+}
 /* 去重力与步态检测 */
 function pdrStepSample(s, t){
   const st = state.inertial, d = st.det, raw = s.accelerationIncludingGravity;
   if(!raw || typeof raw.x !== "number") return;
+  // 原地转圈时手臂的周期性上下摆动会被误当成步态：持续高偏航角速度时先进入
+  // “转身保护”，不启动计步；真正边走边转不会连续 0.65 s 超过 55°/s。
+  const yawAbs = Math.abs(pdrYawRate());
+  const sdt = d.lastT ? clamp((t - d.lastT) / 1000, 0.001, 0.2) : 0.02;
+  d.lastT = t;
+  if(yawAbs >= PDR_SPIN_RATE) d.spinMs = (d.spinMs || 0) + sdt * 1000;
+  else if(yawAbs <= PDR_SPIN_EXIT_RATE) d.spinMs = Math.max(0, (d.spinMs || 0) - sdt * 2000);
+  if(!d.spinning && d.spinMs >= PDR_SPIN_MS){
+    d.spinning = true; d.pending = []; d.peak = null;
+  }
+  if(d.spinning && yawAbs <= PDR_SPIN_EXIT_RATE){
+    d.spinExitMs = (d.spinExitMs || 0) + sdt * 1000;
+    if(d.spinExitMs >= PDR_SPIN_EXIT_MS){ d.spinning = false; d.spinMs = 0; d.spinExitMs = 0; }
+  } else d.spinExitMs = 0;
   if(!d.gravity) d.gravity = {x: raw.x, y: raw.y, z: raw.z};
   else {
     d.gravity.x += 0.05 * (raw.x - d.gravity.x);
@@ -170,6 +243,9 @@ function pdrStepSample(s, t){
 }
 function pdrCommitStep(t, amp){
   const st = state.inertial, d = st.det;
+  // 原地转身保护：持续高偏航角速度时，不把转身摆动记为步态。
+  // 真机上“先走路、立刻原地转圈”也会命中；正常转弯（<55°/s 或持续时间短）不受影响。
+  if(d.spinning) return;
   let freq = d.freq;
   if(d.lastStepAt){
     const gap = (t - d.lastStepAt) / 1000;
@@ -179,7 +255,7 @@ function pdrCommitStep(t, amp){
     }
   }
   d.lastStepAt = t; d.freq = freq; d.stationary = false;
-  const step = {t, amp, freq, heading: norm360(st.heading + st.offset + st.headingBias)};
+  const step = {t, amp, freq, heading: pdrTravelHeading(st)};
   if(!d.walking){
     d.pending.push(step);
     if(d.pending.length >= 3){
@@ -198,10 +274,10 @@ function pdrApplyStep(step){
   if(st.calib && st.calib.scale) L *= st.calib.scale;
   else if(st.height) L *= clamp(st.height / 170, 0.85, 1.15);   // 未校准时只做身高微调
   L = clamp(L, 0.35, 1.1);
-  const h = norm360(st.heading + st.offset + st.headingBias);
+  const h = pdrTravelHeading(st);
   st.pos.x += L * Math.sin(h * PDR_D2R) * UNIT;
   st.pos.y += -L * Math.cos(h * PDR_D2R) * UNIT;
-  st.steps++; st.distance += L; st.lastStepAt = step.t; st.lastStepWallAt = Date.now();
+  st.steps++; st.distance += L; st.lastStepAt = step.t; st.lastStepSampleT = step.t; st.lastStepWallAt = Date.now();
   st.speed = st.speed > 0 ? st.speed * 0.7 + (L / dt) * 0.3 : L / dt;
   st.det.amp = step.amp;
   if(st.detected) st.detected.push(step.t);
@@ -312,6 +388,7 @@ function pdrAnchor(x, y, floor){
   st.distance = 0; st.steps = 0; st.lost = false; st.lostSteps = 0; st.lostAtStep = 0;
   st.sigma = 2; st.sigma0 = 1; st.confidence = 0.7; st.headingBias = 0;
   st.state = "active"; st.enabled = true; st.ownsHeading = true;
+  st.headingReliable = true; st.lowQSince = 0; st.magAnomalyAt = 0;
   if(FLOOR_BY_ID.has(fid) && state.floor !== fid){
     state.floor = fid; renderFloor();
     if(state.route) renderRoute();
@@ -340,7 +417,9 @@ function pdrSampleFromMotion(e){
       beta: typeof o.beta === "number" ? o.beta : null,
       gamma: typeof o.gamma === "number" ? o.gamma : null,
       absolute: !!o.absolute,
-      compassHeading: typeof o.compassHeading === "number" ? o.compassHeading : null
+      compassHeading: typeof o.compassHeading === "number" ? o.compassHeading : null,
+      compassAccuracy: typeof o.compassAccuracy === "number" ? o.compassAccuracy : null,
+      webkitCompassHeading: typeof o.webkitCompassHeading === "number" ? o.webkitCompassHeading : null
     },
     screen: {angle: pdrScreenAngle()}
   };
@@ -361,7 +440,8 @@ function pdrOnOrientation(e){
     alpha: typeof e.alpha === "number" ? e.alpha : null,
     beta: typeof e.beta === "number" ? e.beta : null,
     gamma: typeof e.gamma === "number" ? e.gamma : null,
-    absolute, compassHeading: readHeading(e, absolute)
+    absolute, compassHeading: readHeading(e, absolute), compassAccuracy: magAccuracy(e),
+    webkitCompassHeading: typeof e.webkitCompassHeading === "number" ? e.webkitCompassHeading : null
   };
 }
 function pdrSensorStart(){
@@ -474,15 +554,16 @@ function pdrResetRuntime(mode, active){
   const st = state.inertial, calib = st.calib, height = st.height, offset = st.offset;
   st.state = active === false ? "off" : "active"; st.enabled = active !== false; st.mode = mode || "off";
   st.heading = 0; st.headingSrc = "mag"; st.headingBias = 0; st.ownsHeading = false; st.quality = 0;
+  st.gyroBias = 0; st.headingReliable = true; st.lowQSince = 0; st.magAccuracy = null; st.magAnomalyAt = 0;
   st.pos = {x: 0, y: 0}; st.anchor = null; st.sigma = 2; st.sigma0 = 1;
   st.alpha = calib ? calib.alpha || 0.05 : 0.06;
-  st.steps = 0; st.distance = 0; st.speed = 0; st.lastStepAt = 0; st.lastStepWallAt = 0;
+  st.steps = 0; st.distance = 0; st.speed = 0; st.lastStepAt = 0; st.lastStepSampleT = 0; st.lastStepWallAt = 0;
   st.lost = false; st.lostSteps = 0; st.lostAtStep = 0; st.confidence = 1; st.lastMatch = null;
   st.samples = 0; st.t0 = null; st.lastSampleAt = 0; st.initHeading = false; st.lastHeadingT = 0;
   st.rotationRate = null; st.lastMagErr = 0; st.stepMs = []; st.detected = []; st.path = []; st.calibRun = null;
   st.calib = calib; st.height = height || 170; st.offset = offset || 0; st.pausedBy = ""; st.reason = "";
-  st.attitude = {alpha: 0, beta: 0, gamma: 0, absolute: false, screenAngle: 0};
-  st.det = {walking: false, pending: [], buf: [], peak: null, lastStepAt: 0, freq: 0, amp: 0, stationary: false, gravity: null, magHist: [], motionVar: 0};
+  st.attitude = {alpha: 0, beta: 0, gamma: 0, absolute: false, accuracy: null, screenAngle: 0};
+  st.det = {walking: false, pending: [], buf: [], peak: null, lastStepAt: 0, lastT: 0, freq: 0, amp: 0, stationary: false, gravity: null, magHist: [], motionVar: 0, spinMs: 0, spinning: false, spinExitMs: 0};
   state.compass.heading = 0;
 }
 

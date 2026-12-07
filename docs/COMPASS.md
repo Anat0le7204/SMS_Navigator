@@ -27,13 +27,13 @@
 | 平台 | 事件 | 取值 |
 |---|---|---|
 | Android Chrome | `deviceorientationabsolute` | `heading = 360 - alpha + screen.orientation.angle` |
-| iOS Safari | `deviceorientation` | `event.webkitCompassHeading`（屏幕顶部为 0°，已是屏幕相对方向） |
+| iOS Safari | `deviceorientation` | `event.webkitCompassHeading + screen.orientation.angle`（webkit 值相对设备物理顶端；`webkitCompassAccuracy < 0` 时丢弃） |
 | 其他浏览器 | `deviceorientation`（`absolute === true`） | 同 alpha 公式 |
 
 - 更新频率约 20–60 Hz；用最短角 EMA（系数 0.22）平滑，`requestAnimationFrame` 节流渲染。
 - 同时监听绝对/相对事件；绝对事件到达后 1.2 s 内忽略相对事件，避免重复抖动。
-- `screen.orientation.angle` 用于横竖屏补偿；iOS 的 `webkitCompassHeading` 不再叠加，避免重复补偿。
-- 只保留有效值：`webkitCompassHeading >= 0`，alpha 必须是有限数字。
+- `screen.orientation.angle` 用于横竖屏补偿；iOS 的 `webkitCompassHeading` **也必须叠加**，因为它相对设备物理顶端而不是屏幕顶端。
+- 只保留有效值：`webkitCompassHeading >= 0` 且 `webkitCompassAccuracy >= 0`，alpha 必须是有限数字且事件为 absolute。
 
 ## 3. 能力检测
 
@@ -95,6 +95,7 @@
 | URL 参数 | 作用 |
 |---|---|
 | `?compass=sim&heading=90` | 模拟支持指南针，固定朝向 90° |
+| `?compass=check` | 自动检查来源换算、屏幕角、359↔0 环绕、原地转圈回位/零位移/零误检步，结果写入 `window.__compassCheck` 与 `#compassCheckJson` |
 | `?compass=unsupported` | 模拟不支持 |
 | `?compass=prompt` | 模拟 iOS 待授权 |
 | `?compass=denied` | 模拟权限被拒绝 |
@@ -157,5 +158,6 @@ PERF n=38 p50=9.8 p90=21.0 max=41.1 >33ms=2 LoAFmax=103.5
 - 传感器需要 HTTPS 或 localhost；用 `file://` 打开单文件时，部分移动浏览器不会提供方向数据（开关会显示禁用）。
 - iOS 必须在用户手势中授权；页面加载后会在用户首次轻触 / 点击或按键时自动请求，无法在无交互时弹出权限框。若请求因缺少用户手势被系统拒绝，会保持待授权并在下一次点击时重试，无需进入设置手动开启。
 - 桌面设备通常没有指南针，会显示禁用。
-- `screen.orientation.angle` 的补偿方向在不同浏览器实现上可能有差异；如在横屏发现固定偏移，可在 `readHeading()` 中调整符号。
+- `screen.orientation.angle` 的补偿方向已在 `?compass=check` 中断言；如某浏览器实现相反，需要在 `readHeading()` 中调整符号并在真机复核。
+- 原地转圈后的回位依赖磁航向在静止/纯旋转时的高增益修正与陀螺零偏估计；连续快速转圈（>120°/s）时磁窗口只能看到不足半圈，仍建议转完后停 1 s 再判断。
 - 地图旋转只在导航模式生效；规划页保持正北，便于对照楼层平面。

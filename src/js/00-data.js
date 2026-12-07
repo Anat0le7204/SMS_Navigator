@@ -51,7 +51,8 @@ const state = {
     sim: false,
     rawHeading: null,      // 未平滑的磁航向，供 PDR 融合使用
     rawAt: 0,
-    rawAbsolute: false
+    rawAbsolute: false,
+    rawAccuracy: null      // iOS webkitCompassAccuracy（±度），-1/负值表示不可用
   },
   // PDR（M0–M2）：默认完全关闭，只有 ?pdr=… 或显式调用接口时才监听传感器
   inertial: {
@@ -63,6 +64,10 @@ const state = {
     headingBias: 0,        // 地图方向约束产生的航向修正（度）
     ownsHeading: false,    // 为真时 15-compass 不再二次平滑，直接采用融合输出
     quality: 0,            // 磁航向质量 0..1
+    headingReliable: true, // false = 磁航向不可靠，确认策略降级为强制确认
+    magAccuracy: null,     // iOS webkitCompassAccuracy（±度）
+    magAnomalyAt: 0,       // 最近一次磁跳变的样本时刻
+    gyroBias: 0,           // 陀螺零偏估计（°/s）
     pos: {x: 0, y: 0},     // 地图单位（分米）
     floor: "L2",
     anchor: null,          // {x,y,floor}
