@@ -292,7 +292,7 @@ D_cue = clamp(2·σ_along + v·3 s, 6 m, 20 m)
 构建与语法：
 
 ```bash
-python scripts/build.py          # 1.63 MB，15 个脚本，372 条房间
+python scripts/build.py          # 1.65 MB，15 个脚本，372 条房间
 python scripts/check_rooms.py    # 304 可定位 / 68 无法定位
 for f in src/js/*.js; do node --check "$f" || exit 1; done   # 15 个文件通过
 ```
