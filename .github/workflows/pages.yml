@@ -47,6 +47,9 @@ jobs:
       - name: Check docs and agent instructions
         run: npm run check:docs
 
+      - name: Check unused UI modules
+        run: npm run check:unused
+
       - name: Unit tests
         run: npm run test:unit
 

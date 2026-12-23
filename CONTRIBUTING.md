@@ -37,7 +37,7 @@ python3 scripts/check_rooms.py
 - 技术栈是 **Vite 8 + Vue 3.5 + Vant 4 + Reka UI + Tailwind CSS 4 + TypeScript strict**，地图 SVG 与路线 / 楼层 / 指南针仍由 `src/js/` 的命令式模块渲染；不要引入 vue-router、Pinia 或运行时外部 CDN / 字体 / 网络请求。
 - 源码使用显式 ES module `import` / `export`，不要依赖脚本加载顺序、共享全局变量或 `typeof fn === "function"` 守卫；根入口是根目录 `index.html`（Vite 入口），改 `src/main.ts` / `src/**/*.vue` / `src/js/*.ts` 后由 Vite 构建，不要手工编辑 `dist/`。
 - Vue 界面状态放在 `src/ui/bridge.ts` 的显式切片与同步函数中；地图 / 路线 / 指南针高频状态留在 `src/js/00-data.ts` 的命令式 `state`，不要让 Vue Proxy 深入高频渲染路径。
-- 复用 `AdaptiveSheet.vue`、`BaseDialog.vue`、`BaseCombobox.vue` 与语义设计令牌；Vant / Reka UI 组件按需导入，图标使用 `@lucide/vue`。新增颜色、字号、圆角、间距优先加到 `src/styles/theme.css` 的 `@theme`。
+- 复用 `AdaptiveSheet.vue`、`BaseDialog.vue` 与语义设计令牌；搜索建议沿用 `SearchPanel.vue` 的可访问 combobox 实现；Vant / Reka UI 组件按需导入，图标使用 `@lucide/vue`。新增颜色、字号、圆角、间距优先加到 `src/styles/theme.css` 的 `@theme`。
 - 修改数据结构时同步更新 `src/schemas/` 的 Zod schema 与 `tests/unit/`；修改界面行为时同步更新或补充 `tests/*.spec.ts`（通过公共 ARIA / 文本 / URL / localStorage 验证，不依赖内部实现细节）。
 - 旋转中的地图 SVG 图层不要添加 `filter` / `drop-shadow`；如调整浮层模糊效果，请用 `?perf=1` 复核旋转帧间隔，详见 [docs/COMPASS.md](docs/COMPASS.md)。
 - `dist/`、`artifacts/`、`playwright-report/`、`test-results/` 均为本地生成产物，不提交。

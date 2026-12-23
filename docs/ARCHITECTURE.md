@@ -81,7 +81,6 @@ index.html                      根目录 Vite 入口页
 
 - `src/ui/components/AdaptiveSheet.vue`：手机底部抽屉（Pointer Events 拖拽、速度 / 距离吸附、折叠 / 展开、遮罩、`Esc`、Tab 焦点陷阱与焦点恢复，背景滚动锁）与桌面 `BaseDialog` 的适配层。
 - `src/ui/components/BaseDialog.vue`：Reka UI Dialog 的共享桌面弹窗外壳（标题 / 描述 / 关闭按钮 / 焦点入口）。
-- `src/ui/components/BaseCombobox.vue`：Reka UI Combobox 的共享可访问下拉包装，供后续表单控件复用。
 - 路线相关组件：`RouteSummaryContent`、`RoutePreviewCard`、`RouteDetails`、`RouteSteps`、`RouteErrorCard`、`RouteThumb`，步骤图标与类型标签由 `routeStepVisuals.ts` 统一推导。
 - 视觉令牌：`src/styles/theme.css` 使用 Tailwind CSS 4 的 `@theme` 定义品牌青、路线蓝、起终点绿 / 红、画布 / 表面 / 文字 / 线条 / 警告 / 遮罩语义色、阴影、字号、圆角与间距；`ui.css` 把 Vant 主色映射为品牌青。布局与组件样式集中在 `src/styles/*.css`，不再使用多套互相覆盖的手写皮肤。
 

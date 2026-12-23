@@ -21,9 +21,7 @@ body.ui-modal-open {
 .sheet-grabber-btn:focus-visible,
 .reka-switch:focus-visible,
 .van-switch:focus-visible,
-.settings-link:focus-visible,
-.base-combobox-input:focus-visible,
-.base-combobox-item:focus-visible {
+.settings-link:focus-visible {
   outline: 2.5px solid var(--color-brand-500);
   outline-offset: 2px;
 }
@@ -543,111 +541,6 @@ body.ui-modal-open {
 
 .settings-link-arrow {
   flex: none;
-  color: var(--color-ink-faint);
-}
-
-/* ================= 可复用 Combobox 基础包装（Reka UI） ================= */
-.base-combobox {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.base-combobox-label {
-  font-size: var(--text-meta);
-  font-weight: 650;
-  color: var(--color-ink-soft);
-}
-
-.base-combobox-anchor {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.base-combobox-input {
-  width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-control);
-  background: var(--color-surface-soft);
-  color: var(--color-ink);
-  font-size: var(--text-body);
-  outline: none;
-}
-
-.base-combobox-input::placeholder {
-  color: var(--color-ink-faint);
-}
-
-.base-combobox-input:focus {
-  border-color: var(--color-brand-500);
-  background: var(--color-surface);
-}
-
-.base-combobox-content {
-  z-index: 110;
-  min-width: var(--reka-combobox-trigger-width, 220px);
-  max-height: 280px;
-  overflow-y: auto;
-  padding: 6px;
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-control);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-float);
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-line-strong) transparent;
-}
-
-.base-combobox-empty {
-  padding: 12px;
-  text-align: center;
-  font-size: var(--text-meta);
-  color: var(--color-ink-muted);
-}
-
-.base-combobox-group {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.base-combobox-group-label {
-  padding: 6px 8px 4px;
-  font-size: var(--text-caption);
-  font-weight: 700;
-  color: var(--color-ink-faint);
-}
-
-.base-combobox-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 10px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--color-ink);
-  text-align: left;
-  font-size: var(--text-body);
-  cursor: pointer;
-}
-
-.base-combobox-item[data-highlighted] {
-  background: var(--color-brand-50);
-  color: var(--color-brand-700);
-}
-
-.base-combobox-item[data-state="checked"] {
-  font-weight: 700;
-}
-
-.base-combobox-item-meta {
-  margin-left: auto;
-  font-size: var(--text-caption);
   color: var(--color-ink-faint);
 }
 

@@ -55,6 +55,7 @@ npm run format:check  # Prettier 3.10 检查
 npm run format        # Prettier 自动格式化（src/styles 等有意忽略）
 npm run validate:data # Node 24 执行 scripts/validate-data.ts，校验两个 JSON 文件
 npm run check:docs    # 检查活跃文档 / agent 指令是否引用已移除入口、旧 DOM 或 PDR
+npm run check:unused  # 检查 src/ui 下未使用的 Vue 组件与未引入的样式文件
 npm run test:unit     # Vitest 5：tests/unit/*.test.ts
 npm run build         # vue-tsc + vite build（含数据校验）+ check:dist
 npm run check:dist    # 单独检查 dist/ 产物（build 已自动执行）
@@ -123,7 +124,7 @@ cp -R dist/. /tmp/sms-static/dist/
 - 触发：推送到 `main` 分支，或手动 `workflow_dispatch`；
 - 权限：`contents: read`、`pages: write`、`id-token: write`；
 - 并发：`group: pages`，`cancel-in-progress: false`；
-- `build` job：`actions/setup-node@v4` 使用 Node 24 与 npm cache → `npm ci` → `typecheck` / `lint` / `format:check` / `validate:data` / `check:docs` / `test:unit` → `npx playwright install --with-deps chromium` → `npm run test:e2e` → `npm run build` → `actions/configure-pages@v5` → `actions/upload-pages-artifact@v3` 上传 `./dist`；
+- `build` job：`actions/setup-node@v4` 使用 Node 24 与 npm cache → `npm ci` → `typecheck` / `lint` / `format:check` / `validate:data` / `check:docs` / `check:unused` / `test:unit` → `npx playwright install --with-deps chromium` → `npm run test:e2e` → `npm run build` → `actions/configure-pages@v5` → `actions/upload-pages-artifact@v3` 上传 `./dist`；
 - `deploy` job：依赖 `build`，`environment.name: github-pages`，使用 `actions/deploy-pages@v4` 发布静态产物。
 
 首次在 GitHub 启用时，需要在仓库 **Settings → Pages** 把 Source 设为 **GitHub Actions**；之后推送 `main` 或手动运行工作流即可更新站点。重构验收阶段只准备该文件，不推送、不激活、不触发运行。
@@ -171,7 +172,7 @@ http://127.0.0.1:4181/?compass=sim&heading=90&nav=1&perf=1
 
 1. **显式依赖**：在 `src/js/` 或 `src/ui/` 新建 `.ts` / `.vue` 文件，通过显式 `import` / `export` 引用数据、状态与工具；不要恢复全局脚本、依赖加载顺序或 `typeof fn === "function"` 守卫。
 2. **UI 与命令式边界**：新的界面状态优先加入 `src/ui/bridge.ts` 的响应式切片与同步函数；地图高频状态留在 `00-data.ts` 的 `state`，不要让 Vue Proxy 深入高频渲染路径。Vue 组件通过 bridge action 调用命令式模块。
-3. **Vue 表面与控件**：复用 `AdaptiveSheet.vue`、`BaseDialog.vue`、`BaseCombobox.vue` 及语义令牌；Vant / Reka UI 组件按需导入，图标使用 `@lucide/vue`。
+3. **Vue 表面与控件**：复用 `AdaptiveSheet.vue`、`BaseDialog.vue` 及语义令牌；搜索建议使用 `SearchPanel.vue` 的可访问 combobox 模式（含手机上方浮层）；Vant / Reka UI 组件按需导入，图标使用 `@lucide/vue`。
 4. **样式**：在 `src/styles/theme.css` 的 `@theme` 中维护语义令牌；新增样式优先复用令牌，避免散落硬编码颜色。
 5. **数据约定**：修改 `data/map-data.json` 或 `data/room.json` 结构时，同步更新 `src/schemas/` 的 Zod schema 与 `tests/unit/` 测试。
 6. **静态与可访问性**：不引入运行时外部请求、CDN 或远程字体；交互控件保留可访问名称、键盘操作与焦点语义。

@@ -48,7 +48,6 @@ BASE_URL=http://127.0.0.1:4180/ npm run test:e2e
 | `BASE_URL` | `http://127.0.0.1:4180/` | 被测应用地址；设置后不再自动构建 / 启动预览（可指向任意静态服务器） |
 | `PORT` | `4180` | 自动 `vite preview` 使用的端口 |
 | `VISUAL_BASELINE_DIR` | `artifacts/visual-baseline` | 最终统一视觉基线输出目录（固定视口、禁用动画、不做像素 diff） |
-| `SCREENSHOT_DIR` | `artifacts/legacy-baseline` | 参考截图输出目录（仅人工对照，不做像素比较） |
 | `SETTINGS_SCREENSHOT_DIR` | `artifacts/settings-baseline` | Settings 表面截图输出目录 |
 | `PLANNER_SEARCH_SCREENSHOT_DIR` | `artifacts/planner-search` | Planner / Search 表面截图输出目录 |
 | `MOBILE_PREVIEW_SCREENSHOT_DIR` | `artifacts/mobile-preview` | 手机路线摘要、路线详情抽屉、步骤聚焦与微信安全区截图目录 |
@@ -77,7 +76,6 @@ BASE_URL=http://127.0.0.1:4180/ npm run test:e2e
 | `compass.spec.ts` | `?compass=sim/denied/unsupported/prompt/check` 指南针状态、导航旋转与文字正立、`szzx.compass` 偏好读写 |
 | `navigation.spec.ts` | Navigation 表面（桌面 / 手机 / 375×667 矮屏）：指令条、真实路段缩略图、剩余距离 / 时间、进度条、上一步 / 下一步 / 完成、方向键与 Esc、`?nav=1`、退出回摘要、设置入口与 Esc、指南针模拟旋转文字正立、界面控件检查，以及 `artifacts/navigation/` 截图 |
 | `visual-baseline.spec.ts` | 最终统一视觉基线：桌面规划 / 设置 / 导航，手机首页 / 搜索推荐 / 搜索建议 / 路线摘要 / 路线详情折叠展开 / 导航 / 设置（输出到 `artifacts/visual-baseline/`，无像素 diff） |
-| `reference-screenshots.spec.ts` | 录制桌面 / 手机参考截图到 `artifacts/`（无像素断言） |
 | `unit/data-schema.test.ts` | 当前地图 / 房间数据通过 Zod schema、非法示例被拒绝 |
 | `unit/route-step-visuals.test.ts` | 路线步骤图标对应的类型标签推导（到达 / 电梯 / 楼梯 / 换层 / 出入 / 转向 / 兜底） |
 | `support/fixtures.ts` | 自动收集并断言页面无 `console.error` / 未捕获异常 |

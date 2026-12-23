@@ -176,7 +176,7 @@ npm run check:dist    # 检查 dist/ 相对路径、无外链资源、无运行�
 ├─ src/
 │  ├─ main.ts                   # 导入样式、挂载 Vue 应用、启动命令式模块
 │  ├─ App.vue                   # 地图壳 + Planner / Navigation / Settings 表面切换
-│  ├─ ui/                       # Vue 表面、共享组件（AdaptiveSheet / BaseDialog / BaseCombobox）与 bridge
+│  ├─ ui/                       # Vue 表面、共享组件（AdaptiveSheet / BaseDialog）与 bridge
 │  ├─ js/                       # strict TypeScript ES modules：地图 / 路线 / 指南针 / 导航 / 搜索 / 编排
 │  ├─ schemas/                  # Zod 4 数据 schema（map-data.ts / room.ts）与校验入口
 │  ├─ styles/                   # theme / base / ui / planner / map / route-preview / nav
