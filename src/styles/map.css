@@ -447,3 +447,24 @@ body.map-dragging * {
 .mk text {
   font-family: inherit;
 }
+
+/* 地图图例色块：与地图渲染调色板保持一致 */
+.legend .sw-room {
+  background: #e4effc;
+  border-color: #b9cfe9;
+}
+
+.legend .sw-stair {
+  background: #e6e8eb;
+  border-color: #cbd0d7;
+}
+
+.legend .sw-wc {
+  background: #ddedea;
+  border-color: #c2dad5;
+}
+
+.legend .sw-route {
+  background: var(--color-route);
+  border-color: var(--color-route);
+}

@@ -20,6 +20,7 @@
     "check:docs": "node scripts/check-docs.mjs",
     "check:unused": "node scripts/check-unused.mjs",
     "check:consistency": "node scripts/check-consistency.mjs",
+    "check:tokens": "node scripts/check-tokens.mjs",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
     "test:e2e": "playwright test",

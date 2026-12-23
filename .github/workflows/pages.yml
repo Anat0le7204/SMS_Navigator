@@ -53,6 +53,9 @@ jobs:
       - name: Check shared constants and breakpoints
         run: npm run check:consistency
 
+      - name: Check semantic color tokens
+        run: npm run check:tokens
+
       - name: Unit tests
         run: npm run test:unit
 

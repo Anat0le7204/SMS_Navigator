@@ -130,8 +130,8 @@
 
 .route-details--sheet .route-groups.is-clipped {
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, var(--color-mask-opaque) 62%, transparent 100%);
+  mask-image: linear-gradient(to bottom, var(--color-mask-opaque) 62%, transparent 100%);
 }
 
 .route-details--sheet .route-step {

@@ -64,10 +64,10 @@
 
       <div class="legend">
         <div class="lg-row">
-          <span class="lg"><i class="sw" style="background: #e4effc; border-color: #b9cfe9"></i>教室</span>
-          <span class="lg"><i class="sw" style="background: #e6e8eb; border-color: #cbd0d7"></i>楼梯/电梯</span>
-          <span class="lg"><i class="sw" style="background: #ddedea; border-color: #c2dad5"></i>卫生间</span>
-          <span class="lg"><i class="sw" style="background: #2563eb; border-color: #2563eb"></i>路线</span>
+          <span class="lg"><i class="sw sw-room"></i>教室</span>
+          <span class="lg"><i class="sw sw-stair"></i>楼梯/电梯</span>
+          <span class="lg"><i class="sw sw-wc"></i>卫生间</span>
+          <span class="lg"><i class="sw sw-route"></i>路线</span>
         </div>
         <div class="scale"><i id="scaleBar"></i><span id="scaleText">50 米</span></div>
       </div>

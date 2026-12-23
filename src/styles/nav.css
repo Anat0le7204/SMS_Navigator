@@ -16,8 +16,8 @@
 
 .btn-route {
   background: var(--color-route);
-  color: #ffffff;
-  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.22);
+  color: var(--color-surface);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--color-route) 22%, transparent);
 }
 
 .btn-route:hover:not(:disabled) {
@@ -54,9 +54,9 @@
 .nav-instruction-bar {
   overflow: hidden;
   padding: 12px 12px 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  border: 1px solid color-mix(in srgb, var(--color-surface) 90%, transparent);
   border-radius: 22px;
-  background: rgba(255, 255, 255, 0.97);
+  background: color-mix(in srgb, var(--color-surface) 97%, transparent);
   box-shadow: var(--shadow-float);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
@@ -104,25 +104,25 @@
   height: 48px;
   border-radius: 16px;
   background: var(--color-route);
-  color: #ffffff;
+  color: var(--color-surface);
   display: grid;
   place-items: center;
-  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.24);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--color-route) 24%, transparent);
 }
 
 .nav-direction-icon.dir-vertical {
   background: var(--color-brand-700);
-  box-shadow: 0 6px 14px rgba(15, 118, 110, 0.24);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--color-brand-600) 24%, transparent);
 }
 
 .nav-direction-icon.dir-entry {
   background: var(--color-brand-600);
-  box-shadow: 0 6px 14px rgba(15, 118, 110, 0.22);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--color-brand-600) 22%, transparent);
 }
 
 .nav-direction-icon.dir-end {
   background: var(--color-start);
-  box-shadow: 0 6px 14px rgba(16, 185, 129, 0.24);
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--color-start) 24%, transparent);
 }
 
 .nav-instruction-copy {
@@ -229,9 +229,9 @@
   max-width: 560px;
   transform: translateX(-50%);
   padding: 13px;
-  border: 1px solid rgba(255, 255, 255, 0.88);
+  border: 1px solid color-mix(in srgb, var(--color-surface) 88%, transparent);
   border-radius: 26px;
-  background: rgba(255, 255, 255, 0.97);
+  background: color-mix(in srgb, var(--color-surface) 97%, transparent);
   box-shadow: var(--shadow-float);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
@@ -274,11 +274,11 @@
   width: 24px;
   height: 24px;
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.95);
+  background: color-mix(in srgb, var(--color-surface) 95%, transparent);
   color: var(--color-route-strong);
   display: grid;
   place-items: center;
-  box-shadow: 0 2px 6px rgba(13, 48, 42, 0.15);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-ink) 15%, transparent);
 }
 
 .nav-segment-copy {

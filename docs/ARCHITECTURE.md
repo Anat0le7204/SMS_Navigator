@@ -82,7 +82,7 @@ index.html                      根目录 Vite 入口页
 - `src/ui/components/AdaptiveSheet.vue`：手机底部抽屉（Pointer Events 拖拽、速度 / 距离吸附、折叠 / 展开、遮罩、`Esc`、Tab 焦点陷阱与焦点恢复，背景滚动锁）与桌面 `BaseDialog` 的适配层。
 - `src/ui/components/BaseDialog.vue`：Reka UI Dialog 的共享桌面弹窗外壳（标题 / 描述 / 关闭按钮 / 焦点入口）。
 - 路线相关组件：`RouteSummaryContent`、`RoutePreviewCard`、`RouteDetails`、`RouteSteps`、`RouteErrorCard`、`RouteThumb`，步骤图标与类型标签由 `routeStepVisuals.ts` 统一推导。
-- 视觉令牌：`src/styles/theme.css` 使用 Tailwind CSS 4 的 `@theme` 定义品牌青、路线蓝、起终点绿 / 红、画布 / 表面 / 文字 / 线条 / 警告 / 遮罩语义色、阴影、字号、圆角与间距；`ui.css` 把 Vant 主色映射为品牌青。布局与组件样式集中在 `src/styles/*.css`，不再使用多套互相覆盖的手写皮肤。
+- 视觉令牌：`src/styles/theme.css` 使用 Tailwind CSS 4 的 `@theme` 定义品牌青、路线蓝、起终点绿 / 红、画布 / 表面 / 文字 / 线条 / 危险 / 警告 / 遮罩语义色、阴影、字号、圆角与间距；`ui.css` 把 Vant 主色映射为品牌青。Vue 表面样式与组件只能引用语义令牌（或 `color-mix()` 组合），不得硬编码颜色；`npm run check:tokens` 强制检查，地图渲染调色板（`map.css`）与令牌定义（`theme.css`）是唯一例外。
 - 共享配置：`src/config/links.ts` 统一维护反馈问卷与项目仓库 URL；`src/shared/viewport.ts` 统一维护 981/980px 布局边界与 `isPhoneWidth()`；Vue 组件通过 `src/ui/viewport.ts` 的 `useDesktopViewport()` 订阅变化。`npm run check:consistency` 禁止在其它源码中重复这些字面量。
 
 ## 5. 状态与 bridge
