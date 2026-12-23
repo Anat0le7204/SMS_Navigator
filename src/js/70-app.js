@@ -200,8 +200,6 @@ function init(){
   startInput.value = state.start ? poiLabel(state.start) : "";
   endInput.value = state.end ? poiLabel(state.end) : "";
   if(state.start && state.end) computeRoute();
-  // PDR 调试入口（?pdr=record / replay / sim）；正常访问时 pdrInit 不监听任何传感器
-  if(typeof pdrInit === "function") pdrInit();
   // 调试：?nav=1 直接进入导航模式（便于自动化测试与真机截图）
   if(params.get("nav") === "1" && state.route) startNavigation();
 }

@@ -95,7 +95,7 @@
 | URL 参数 | 作用 |
 |---|---|
 | `?compass=sim&heading=90` | 模拟支持指南针，固定朝向 90° |
-| `?compass=check` | 自动检查来源换算、屏幕角、359↔0 环绕、原地转圈回位/零位移/零误检步，结果写入 `window.__compassCheck` 与 `#compassCheckJson` |
+| `?compass=check` | 自动检查来源换算、屏幕角、359↔0 环绕与旋转跟随平滑，结果写入 `window.__compassCheck` 与 `#compassCheckJson` |
 | `?compass=unsupported` | 模拟不支持 |
 | `?compass=prompt` | 模拟 iOS 待授权 |
 | `?compass=denied` | 模拟权限被拒绝 |
@@ -159,5 +159,4 @@ PERF n=38 p50=9.8 p90=21.0 max=41.1 >33ms=2 LoAFmax=103.5
 - iOS 必须在用户手势中授权；页面加载后会在用户首次轻触 / 点击或按键时自动请求，无法在无交互时弹出权限框。若请求因缺少用户手势被系统拒绝，会保持待授权并在下一次点击时重试，无需进入设置手动开启。
 - 桌面设备通常没有指南针，会显示禁用。
 - `screen.orientation.angle` 的补偿方向已在 `?compass=check` 中断言；如某浏览器实现相反，需要在 `readHeading()` 中调整符号并在真机复核。
-- 原地转圈后的回位依赖磁航向在静止/纯旋转时的高增益修正与陀螺零偏估计；连续快速转圈（>120°/s）时磁窗口只能看到不足半圈，仍建议转完后停 1 s 再判断。
 - 地图旋转只在导航模式生效；规划页保持正北，便于对照楼层平面。

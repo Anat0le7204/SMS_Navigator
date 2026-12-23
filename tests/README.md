@@ -1,6 +1,6 @@
 # Playwright 外部行为测试
 
-本目录是对构建产物做浏览器公共界面层验证的 Playwright 基线，当前在旧版单文件 `index.html` 上运行，后续 ticket（移除 PDR、Vite 构建、UI 迁移）可复用同一组断言对照。
+本目录是对构建产物做浏览器公共界面层验证的 Playwright 基线，当前在旧版单文件 `index.html` 上运行，后续 ticket（Vite 构建、UI 迁移）可复用同一组断言对照。
 
 ## 环境准备
 
@@ -61,9 +61,9 @@ BASE_URL=http://127.0.0.1:4181/ npm run test:e2e
 |---|---|
 | `desktop.spec.ts` | 默认路线与摘要、同起终点提示、搜索/校门/班级/键盘/未映射房间、地图点选、楼层切换与取景、导航步骤/键盘/完成/退出、设置与偏好持久化 |
 | `mobile.spec.ts` | 手机首页搜索、路线预览摘要、详情展开/收起/拖拽、步骤点击、交换/返回/改点、移动导航与退出回预览 |
-| `compass.spec.ts` | `?compass=sim/denied/unsupported/prompt/check` 非 PDR 状态、导航旋转与文字正立、`szzx.compass` 偏好读写 |
+| `compass.spec.ts` | `?compass=sim/denied/unsupported/prompt/check` 指南针状态、导航旋转与文字正立、`szzx.compass` 偏好读写 |
 | `reference-screenshots.spec.ts` | 录制桌面/手机参考截图到 `artifacts/`（无像素断言） |
 | `support/fixtures.ts` | 自动收集并断言页面无 `console.error` / 未捕获异常 |
 | `support/serve-static.mjs` | `webServer` 使用的零依赖静态服务器 |
 
-测试不覆盖、也不依赖任何 PDR 入口（`?pdr=*`、`window.__pdr*`、`szzx.pdr.*`）。
+测试仅覆盖页面的公开界面行为，不依赖任何内部调试入口或私有状态。

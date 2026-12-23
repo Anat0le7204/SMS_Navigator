@@ -1,5 +1,16 @@
 # 变更记录
 
+## v2.35 — 2026-12-23
+
+### 移除实验性惯性导航（PDR）
+
+- 移除惯性定位 / PDR 全部功能与源码：传感器步态与航向融合、误差预算与确认单元策略、确认卡片、地图位置层、“回到我的位置”，以及录制 / 回放 / 模拟 / 评估 / 报告工具（删除 `src/js/25-inertial.js`、`26-checkpoint.js`、`28-pdr-tools.js`）。
+- 移除 PDR 设置项（惯性定位开关、确认模式、行走方向偏移、身高、20 m 走廊校准）、`?pdr=*` URL 参数、`window.__pdr*` / `__cp*` 调试钩子、`szzx.pdr.*` localStorage 存储及 PDR 专用样式。
+- 清理指南针中仅服务 PDR 的原始磁航向 / 融合航向 / 质量分钩子与自动检查断言；保留指南针方向检测、授权状态、旋转平滑、非 PDR 调试参数（`?compass=*` 等）、`__compassSetHeading` / `__compassCheck` 与 `szzx.compass` 偏好。
+- 删除 `docs/INERTIAL.md`、`docs/M4_TEST.md`，并从 `README.md`、`docs/ARCHITECTURE.md`、`docs/BUILD.md`、`docs/COMPASS.md` 移除 PDR 章节、入口与链接说明。
+- 源码脚本数由 15 个减为 12 个；重新构建 `index.html`。非 PDR 行为基线 19 项 Playwright 用例全部通过。
+- 涉及文件：`src/index.html`、`src/js/00-data.js`、`15-compass.js`、`40-route-render.js`、`60-navigation.js`、`65-settings.js`、`70-app.js`（删除 `25-inertial.js`、`26-checkpoint.js`、`28-pdr-tools.js`）、`src/styles/navigation.css`、`src/styles/settings.css`、`README.md`、`docs/ARCHITECTURE.md`、`docs/BUILD.md`、`docs/COMPASS.md`、`docs/CHANGELOG.md`（删除 `docs/INERTIAL.md`、`docs/M4_TEST.md`）、`index.html`。
+
 ## v2.34 — 2026-12-21
 
 ### 同步地图数据：新增「风雨连廊」POI 与 L1 步行路网

@@ -63,7 +63,6 @@ function renderRoute(){
   markerLayer.innerHTML = marks;
 
   renderActiveStep();
-  if(typeof renderPdr === "function") renderPdr();
 }
 
 function marker(x,y,type,label){
@@ -87,7 +86,6 @@ function updateMarkersScale(){
     const m = t.match(/translate\(([-\d.]+) ([-\d.]+)\)/);
     if(m) g.setAttribute("transform", `translate(${m[1]} ${m[2]}) rotate(${(-compassRotationDeg()).toFixed(2)}) scale(${k})`);
   });
-  if(typeof updatePdrScale === "function") updatePdrScale();
 }
 
 function renderActiveStep(){
@@ -108,71 +106,4 @@ function renderActiveStep(){
   p.setAttribute("opacity", ".45");
   p.setAttribute("vector-effect", "non-scaling-stroke");
   routeLayer.appendChild(p);
-}
-
-/* ============================== PDR 位置点（M3） ==============================
-   误差圈按真实米数画在地图坐标系里；位置点/箭头/标签反向缩放保持屏幕尺寸不变，
-   反向旋转保证文字正立。只读 state.inertial，不改导航步骤。 */
-function renderPdr(){
-  const layer = $("pdrLayer");
-  if(!layer) return;
-  const st = state.inertial;
-  if(!state.nav.active || !st.enabled || st.state === "off" || st.state === "unsupported" || st.mode === "record"){
-    if(layer.dataset.pdr === "1"){ layer.innerHTML = ""; layer.dataset.pdr = ""; }
-    if(typeof pdrRecenterSync === "function") pdrRecenterSync();
-    return;
-  }
-  if(st.floor && st.floor !== state.floor){
-    layer.innerHTML = ""; layer.dataset.pdr = "";
-    if(typeof pdrRecenterSync === "function") pdrRecenterSync();
-    return;
-  }
-  const s = Math.max(0.012, state.view.s || 1), k = 1 / s, rot = compassRotationDeg();
-  const x = st.pos.x, y = st.pos.y, sigma = clamp(st.sigma || 2, 0.5, 15);
-  // 扇形/箭头显示“实际行走方向”（设备朝向 + 行走方向偏移 + 路网修正），与 PDR 步进投影同一套角度；
-  // 地图旋转仍只跟设备朝向，见 docs/COMPASS.md“屏幕上方 = 设备朝向”。
-  const h = pdrTravelHeading(st), hDevice = norm360(st.heading || 0), low = sigma > 6 || st.lost || st.headingReliable === false;
-  const ring = Math.max(sigma * UNIT, 12 * k);
-  const coneR = Math.max(10 * UNIT, 44 * k);
-  const a0 = (h - 32) * PDR_D2R, a1 = (h + 32) * PDR_D2R;
-  const c0x = x + coneR * Math.sin(a0), c0y = y - coneR * Math.cos(a0);
-  const c1x = x + coneR * Math.sin(a1), c1y = y - coneR * Math.cos(a1);
-  let svg = "";
-  if(st.path && st.path.length > 2){
-    const tail = st.path.length > 80 ? st.path.slice(-80) : st.path;
-    svg += `<path class="pdr-trail" d="${pdrPathD(tail)}" fill="none" stroke="#2563eb" stroke-width="2" opacity=".28" vector-effect="non-scaling-stroke"/>`;
-  }
-  svg += `<circle class="pdr-ring ${low ? "low" : ""}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${ring.toFixed(1)}" fill="${low ? "rgba(239,68,68,.10)" : "rgba(37,99,235,.08)"}" stroke="${low ? "#ef4444" : "#2563eb"}" stroke-width="1.2" stroke-dasharray="5 4" opacity=".9"/>`;
-  svg += `<path class="pdr-cone" d="M ${x.toFixed(1)} ${y.toFixed(1)} L ${c0x.toFixed(1)} ${c0y.toFixed(1)} A ${coneR.toFixed(1)} ${coneR.toFixed(1)} 0 0 1 ${c1x.toFixed(1)} ${c1y.toFixed(1)} Z" fill="${low ? "#ef4444" : "#2563eb"}" opacity="${low ? ".10" : ".14"}"/>`;
-  svg += `<g class="pdr-const pdr-dot" data-x="${x.toFixed(2)}" data-y="${y.toFixed(2)}" data-upright="0" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${k.toFixed(5)})">
-    <circle r="11" fill="#fff" opacity=".92"/>
-    <circle r="8" fill="${low ? "#ef4444" : "#2563eb"}" opacity="${low ? ".62" : "1"}"/>
-    <path transform="rotate(${h.toFixed(1)})" d="M0 -15 L-4.6 -5 L0 -7.5 L4.6 -5 Z" fill="#fff"/>
-  </g>`;
-  const cp = st.checkpoint;
-  if(cp && cp.unit && cp.unit.point && !cp.finished){
-    const q = cp.unit.point, left = cp.unit.endS - cp.s;
-    svg += `<g class="pdr-const pdr-cp" data-x="${q[0].toFixed(2)}" data-y="${q[1].toFixed(2)}" data-upright="1" transform="translate(${q[0].toFixed(2)} ${q[1].toFixed(2)}) rotate(${(-rot).toFixed(2)}) scale(${k.toFixed(5)})">
-      <circle r="9" fill="#fff" opacity=".95"/>
-      <circle r="7" fill="#f59e0b"/>
-      <text y="1" text-anchor="middle" dominant-baseline="middle" font-size="8" font-weight="700" fill="#fff">下</text>
-      <text y="21" text-anchor="middle" font-size="9" font-weight="600" fill="#b45309" stroke="#fff" stroke-width="2.5" paint-order="stroke">${Math.max(0, Math.round(left))} m</text>
-    </g>`;
-  }
-  layer.innerHTML = svg;
-  layer.dataset.pdr = "1";
-  window.__pdrRendered = {sigma: +sigma.toFixed(2), x: +x.toFixed(1), y: +y.toFixed(1),
-    heading: +h.toFixed(1), deviceHeading: +hDevice.toFixed(1), nextS: +(cp ? cp.nextS : 0).toFixed(1), state: st.checkpoint.state,
-    low, headingReliable: st.headingReliable !== false};
-  if(typeof pdrRecenterSync === "function") pdrRecenterSync();
-}
-function updatePdrScale(){
-  const layer = $("pdrLayer");
-  if(!layer || layer.dataset.pdr !== "1") return;
-  const k = 1 / Math.max(0.012, state.view.s || 1), rot = compassRotationDeg();
-  layer.querySelectorAll(".pdr-const").forEach(g=>{
-    const x = g.dataset.x, y = g.dataset.y;
-    const r = g.dataset.upright === "1" ? -rot : 0;
-    g.setAttribute("transform", `translate(${x} ${y}) rotate(${r.toFixed(2)}) scale(${k.toFixed(5)})`);
-  });
 }

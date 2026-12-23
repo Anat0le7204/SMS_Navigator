@@ -16,7 +16,7 @@
 
 ## 1. 总体结构
 
-应用是纯前端、零依赖的原生 JavaScript + SVG。源码按职责拆分为 15 个脚本和 6 个样式文件，构建时按顺序拼接为一个 IIFE，并内联数据与图片，产出单文件 `index.html`。
+应用是纯前端、零依赖的原生 JavaScript + SVG。源码按职责拆分为 12 个脚本和 6 个样式文件，构建时按顺序拼接为一个 IIFE，并内联数据与图片，产出单文件 `index.html`。
 
 ```
 index.html
@@ -33,9 +33,6 @@ js/15-compass.js            指南针检测/授权/平滑、朝向旋转、开�
 js/10-floorplan.js          楼层多边形渲染、标签避让
 js/20-view.js               视口变换、缩放/平移、取景、比例尺
 js/30-router.js             Dijkstra、分步指引生成、跨层步骤
-js/25-inertial.js           PDR：传感器采集/回放、航向融合、步态、投影吸附（M0–M2）
-js/26-checkpoint.js         误差预算 L、确认单元、auto/always/manual 状态机、导航卡片与 PDR 渲染调度（M2.5/M3）
-js/28-pdr-tools.js          M4 工具：真值打点/对比导出、会话摘要（不改 PDR 算法）
 js/40-route-render.js       路线折线、起终点/换层标记、当前步高亮
 js/50-ui.js                 摘要、楼层栏、搜索、聚焦步骤
 js/55-preview.js            手机端路线预览、抽屉展开/收起、楼层取景
@@ -58,9 +55,7 @@ data/map-data.json
       ├─ 40-route-render.js 把 path 按楼层切段画到 routeLayer
       ├─ 50-ui.js         摘要卡、搜索、楼层栏、步骤聚焦
       ├─ 55-preview.js    手机端路线预览、抽屉、预览取景
-      ├─ 26-checkpoint.js 误差预算 L、确认单元、确认卡片、PDR 位置层调度
-      ├─ 28-pdr-tools.js  M4 真值打点、误差对比、会话摘要（?pdr=eval / report）
-      └─ 60-navigation.js 以 steps 为单位逐条播放；确认态下“下一步”等价“到了”
+      └─ 60-navigation.js 以 steps 为单位逐条播放
 ```
 
 房间目录 `data/room.json`（`{ date, data: [{ room_number, name, category }] }`）由构建时内联为 `window.ROOM_DATA`，`05-rooms.js` 把名称/编号映射到对应 POI，搜索时命中即以房间名 + 编号的形式展示，并带上分类。
@@ -78,9 +73,7 @@ data/map-data.json
   useTeachingLift,  // 是否允许使用教学楼电梯（其他楼栋电梯不受限）
   nav: { active, index }, // 导航模式
   preview: { open, expanded }, // 手机端路线预览：显示中 / 步骤抽屉展开
-  compass: { state, enabled, heading, rot, rawHeading, ... }, // 指南针
-  inertial: { state, mode, heading, pos, sigma, sigma0, alpha, steps, distance,
-              lost, calib, pref, checkpoint, ... } // PDR（?pdr= 调试）
+  compass: { state, enabled, heading, rot, ... } // 指南针
 }
 ```
 
@@ -167,22 +160,3 @@ body.m-previewing
 - 概览的距离 / 时长 / 标签由 `routeDistance()`、`routeMinutes()`、`routeMetaItems()` 生成，与桌面摘要共用，避免两套估算；其中时长按距离、楼梯、电梯与换层次数折算。
 - 取景：`previewInsets()` 返回顶部起终点条、楼层栏、设置 / 反馈按钮与底部抽屉占用的像素；`fitRouteOnFloor()` 只取当前楼层的路线段包围盒（各层共用平面坐标，跨层合并会把当前层路线挤扁），`fitStepPreview()` 在点步骤时聚焦单段。`fitBounds()` 在预览态默认使用这些留白。
 - 进入 / 退出：手机端 `computeRoute()` 成功后停留在首页（上半屏地图、下半屏起终点与「查看路线 / 开始导航」），点「查看路线」才 `openPreview()`；已在预览中重新算路时保持预览。返回键 `closePreview()` 回到首页。开始导航先收起预览，`navFromPreview` 记录来源，结束导航后回到预览。跨断点缩放时自动退出预览并重新取景。
-
-## 10. 误差驱动确认（M2.5/M3）
-
-`26-checkpoint.js` 把 `route.steps` 重建成带弧长 `s` 的折线，并按 3.10 公式切分确认单元：
-
-```
-σ_along(d) = √(σ₀² + (α_eff·d)²)
-L = clamp(√(max(0, τ² − σ₀²)) / α_eff, 12, 50)
-```
-
-- 确认点优先落在真实几何转角 ≥30°、换层、出入口、终点；长直道按 `L` 切，最近房间/门牌作为地标。
-- `cpOnStep()` 由 `25-inertial.js` 的 `onPdrStep()` 每提交一步调用，投影到路线后维护 `walking / approaching / confirm / paused / lost`。
-- “到了”把位置归位到确认点、`σ₀=1`，并按本段实际步长在线修正 `α`；“还没到”把 `σ₀+1.5` 且下一段缩到 12 m；“我迷路了”列出当前楼层 10 m 内 POI（不足时扩到 20/30 m）并重新锚定。
-- `auto` 仅在 `σ_along ≤1.5 m`、方向一致、10 s 内有步、距终点 ≤1.5 m 时自动推进；`always` 每次弹卡片；`manual` 保留旧交互。
-- 传感器只在开始导航且设置开启惯性定位时启动（iOS 在手势内 `requestPermission`）；结束导航、`visibilitychange` 隐藏时停止/暂停，正常浏览页面不监听运动传感器。
-- `40-route-render.js` 的 `renderPdr()` 绘制位置点、朝向扇形、误差圈与下一个确认点；`60-navigation.js` 的 `cpUpdateNavDom()` 用实际投影进度更新剩余/已走距离、偏航提示与“到了”按钮。
-- 导航顶部“回到我的位置”只在 PDR 有已知位置时显示；点击切到 PDR 楼层并以 40 m 视野居中，只改 `state.view`，不改 `nav.index`、确认状态或自动推进计时。
-- `28-pdr-tools.js` 提供 `?pdr=eval` 真值打点/误差对比与 `?pdr=report` 会话摘要；真值、对比、录制分别存 `szzx.pdr.truth.*` / `szzx.pdr.eval.*` / `szzx.pdr.rec.*`，合成模式不写 localStorage。
-- 真机验收（M4）按用户决定未执行；合成轨迹回归、参数表、降级与已知缺口见 [INERTIAL.md](INERTIAL.md)，真机协议见 [M4_TEST.md](M4_TEST.md)。

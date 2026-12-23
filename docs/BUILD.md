@@ -55,7 +55,7 @@ index.html
 
 1. 读取 `src/index.html`；
 2. 把 `<link rel="stylesheet" href="styles/...">` 替换为内联 `<style>`；
-3. 把 15 个 `<script src="js/...">` 按顺序拼接，包进一个 `(function(){ ... })()`，防止污染全局；
+3. 把 12 个 `<script src="js/...">` 按顺序拼接，包进一个 `(function(){ ... })()`，防止污染全局；
 4. 把 `src/assets/badge.png` 替换为 base64 data URI（品牌区、导航条、favicon 共 3 处）；
 5. 把 `data/map-data.json` 替换为 `window.MAP_DATA = {...}`，`data/room.json` 替换为 `window.ROOM_DATA = {...}`；
 6. 写入根目录 HTML。
@@ -68,7 +68,7 @@ index.html
 
 ```text
 ?compass=sim&heading=90     # 模拟支持，固定朝向 90°
-?compass=check              # 自动检查来源换算/屏幕角/环绕/原地转圈，写 window.__compassCheck
+?compass=check              # 自动检查来源换算/屏幕角/环绕，写 window.__compassCheck
 ?compass=unsupported        # 模拟不支持
 ?compass=prompt             # 模拟 iOS 待授权
 ?compass=denied             # 模拟权限被拒绝
@@ -78,24 +78,6 @@ index.html
 ?nav=1                      # 载入后直接进入导航模式
 ?perf=1                     # 旋转帧间隔写入标题栏（p50 / p90 / max / >33ms）
 ```
-
-惯性导航调试入口（详见 [INERTIAL.md](INERTIAL.md)）：
-
-| 入口 | 用途 | 写 localStorage |
-|---|---|---|
-| `?pdr=record&label=A1` | 录制传感器 JSONL；停止后可下载 | `szzx.pdr.rec.A1` |
-| `?pdr=replay=A1` | 回放录制；`&speed=4` 倍速；缺省同步 | 否 |
-| `?pdr=sim` | 合成直线/L 形/闭环，输出 `window.__pdrEval` | 否 |
-| `?pdr=policy` | 实时看 σ₀/α/κ_h/L/nextS；常配合 `&nav=1` | 否 |
-| `?pdr=e2e` | 合成直线/L 形/磁干扰/迷路/短单元自动推进 | 否 |
-| `?pdr=eval&label=E1` | 地图打真值点并导出对比 JSON/CSV | `szzx.pdr.truth.*`、`szzx.pdr.eval.*` |
-| `?pdr=eval&synthetic=1` | 只检查工具与导出结构 | 否 |
-| `?pdr=report` | 上一次步行摘要（结束导航也会自动弹出） | 否（读 `szzx.pdr.report.last`） |
-| `?pdr=report&synthetic=1` | 只检查摘要卡 UI | 否 |
-| `?pdr=calib` | **不单独提供**：20 m 走廊校准在 设置 → 惯性定位（实验）内 | 校准写 `szzx.pdr.calib` |
-
-合成结果只代表工具链可运行；**真机验收（M4）按用户决定未执行，全部精度数字来自合成轨迹**。
-真机采集协议见 [M4_TEST.md](M4_TEST.md)。
 
 验收旋转性能：
 

@@ -90,7 +90,6 @@
         <g id="floorLayer"></g>
         <g id="routeLayer"></g>
         <g id="markerLayer"></g>
-        <g id="pdrLayer"></g>
       </g>
     </svg>
 
@@ -150,43 +149,6 @@
       </div>
 
       <div class="switch-row">
-        <label for="inertialToggle">惯性定位（实验）
-          <em id="inertialLabel">仅导航时启用，平时不监听传感器</em>
-        </label>
-        <button class="toggle" id="inertialToggle" role="switch" aria-checked="false" aria-label="惯性定位"></button>
-      </div>
-
-      <div class="pdr-settings" id="pdrSettings">
-        <div class="pdr-row">
-          <span>下一步确认</span>
-          <div class="pdr-seg" id="pdrModeSeg" role="group" aria-label="确认模式">
-            <button type="button" data-mode="auto" aria-pressed="true">自动</button>
-            <button type="button" data-mode="always" aria-pressed="false">每次确认</button>
-            <button type="button" data-mode="manual" aria-pressed="false">仅手动</button>
-          </div>
-        </div>
-        <div class="pdr-row">
-          <label for="pdrOffset">行走方向偏移</label>
-          <select id="pdrOffset" class="pdr-select">
-            <option value="0">0°（手持前向）</option>
-            <option value="90">+90°</option>
-            <option value="-90">-90°</option>
-            <option value="180">180°（手机朝后）</option>
-          </select>
-        </div>
-        <div class="pdr-row">
-          <label for="pdrHeight">身高</label>
-          <span class="pdr-inline"><input id="pdrHeight" class="pdr-num" type="number" min="120" max="210" step="1" value="170"> cm</span>
-        </div>
-        <div class="pdr-row">
-          <span>20 m 走廊校准</span>
-          <span class="pdr-inline"><button type="button" class="pdr-btn" id="pdrCalibBtn">开始校准</button><em id="pdrCalibState">未校准（α 按 6% 计）</em></span>
-        </div>
-        <div class="pdr-status" id="pdrStatus">未启用</div>
-        <p class="pdr-note">确认点按 1σ 误差自动决定疏密：转角、换层、出入口、终点优先；长直道按 L 切分。20 秒未确认会继续推算并缩短下一段。</p>
-      </div>
-
-      <div class="switch-row">
         <label for="teachingLiftToggle">使用教学楼电梯
           <em>学生请走楼梯；其他楼栋电梯不受此开关影响</em>
         </label>
@@ -218,13 +180,6 @@
     </div>
     <div class="nav-side">
       <div class="nav-tools">
-        <button class="nav-tool" id="pdrRecenter" type="button" title="回到我的位置" aria-label="回到我的位置" hidden>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3.2"/>
-            <path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>
-          </svg>
-          <span>回到我的位置</span>
-        </button>
         <button class="nav-tool settings-trigger" type="button" title="设置" aria-label="打开设置">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3.1"/>
@@ -247,20 +202,6 @@
         <span>结束</span>
       </button>
     </div>
-  </div>
-
-  <div class="nav-confirm" id="navConfirm" aria-live="assertive" data-state="walking">
-    <div class="nc-head">
-      <b id="ncTitle">到下一个路口了吗？</b>
-      <span id="ncMeta">σ ±1.0 m</span>
-    </div>
-    <div class="nc-text" id="ncText"></div>
-    <div class="nc-actions" id="ncActions">
-      <button type="button" class="nc-btn primary" id="ncArrived">到了</button>
-      <button type="button" class="nc-btn" id="ncNotYet">还没到</button>
-      <button type="button" class="nc-btn danger" id="ncLost">我迷路了</button>
-    </div>
-    <div class="nc-pois" id="ncPois" hidden></div>
   </div>
 
   <div class="nav-dock">
@@ -359,9 +300,6 @@
 <script src="js/10-floorplan.js"></script>
 <script src="js/20-view.js"></script>
 <script src="js/30-router.js"></script>
-<script src="js/25-inertial.js"></script>
-<script src="js/26-checkpoint.js"></script>
-<script src="js/28-pdr-tools.js"></script>
 <script src="js/40-route-render.js"></script>
 <script src="js/50-ui.js"></script>
 <script src="js/55-preview.js"></script>
