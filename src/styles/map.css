@@ -170,10 +170,6 @@ body.map-dragging * {
   background: #ffffff;
 }
 
-.rail .rail-sep {
-  display: none;
-}
-
 /* ---------- 桌面：右侧竖向楼层栏 / 右上角横向地图控件 ---------- */
 @media (min-width: 981px) {
   .map-controls {
@@ -450,32 +446,4 @@ body.map-dragging * {
 
 .mk text {
   font-family: inherit;
-}
-
-.no-route {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  background: #fff;
-  border: 1px solid var(--color-line);
-  border-radius: 14px;
-  padding: 16px 20px;
-  box-shadow: var(--shadow-card);
-  font-size: 13px;
-  color: #4b5563;
-  z-index: 46;
-  display: none;
-  text-align: center;
-}
-
-.no-route.show {
-  display: block;
-}
-
-.no-route b {
-  display: block;
-  font-size: 14px;
-  color: #111827;
-  margin-bottom: 4px;
 }

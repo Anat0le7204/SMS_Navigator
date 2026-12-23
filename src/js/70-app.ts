@@ -8,7 +8,6 @@ import {
   N,
   NODE_POI,
   NODES,
-  noRouteEl,
   pickHint,
   POIS,
   state,
@@ -201,8 +200,7 @@ function syncRouteUi(): void {
 }
 
 /* ============================== 计算路线 ============================== */
-export function computeRoute(): void {
-  noRouteEl.classList.remove("show");
+function computeRoute(): void {
   if (state.nav.active) exitNavigation(true);
   const start = state.start;
   const end = state.end;
@@ -245,8 +243,6 @@ export function computeRoute(): void {
     updateRailDots();
     syncRouteUi();
     syncSearchUi();
-    noRouteEl.classList.add("show");
-    setTimeout(() => noRouteEl.classList.remove("show"), 3200);
     toast(state.useTeachingLift ? "两地之间暂无可达路线" : "楼梯方案不可达，可尝试开启教学楼电梯");
     return;
   }

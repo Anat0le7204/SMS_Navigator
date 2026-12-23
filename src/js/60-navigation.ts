@@ -3,13 +3,7 @@
    通过 bridge 把当前步骤 / 剩余距离 / 进度同步给 UI。 */
 import { nextTick } from "vue";
 import { clamp, FLOOR_BY_ID, fmtM, state } from "./00-data";
-import {
-  compassSupported,
-  startCompassSensor,
-  startCompassTick,
-  stopCompassSensor,
-  updateCompassNeedle
-} from "./15-compass";
+import { compassSupported, startCompassSensor, startCompassTick, stopCompassSensor } from "./15-compass";
 import { fitBounds, fitFloor, fitRoute, invalidateViewport } from "./20-view";
 import { focusStep, updateRailDots } from "./50-ui";
 import { closePreview, isPhoneLayout, openPreview } from "./mobile-preview";
@@ -181,7 +175,6 @@ export function exitNavigation(silent = false): void {
   invalidateViewport();
   stopCompassSensor();
   state.compass.rot = 0;
-  updateCompassNeedle();
   const opener = navOpener;
   navOpener = null;
   if (!silent) {

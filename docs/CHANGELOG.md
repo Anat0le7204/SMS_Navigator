@@ -1,5 +1,18 @@
 # 变更记录
 
+## v3.0 — 2026-12-23
+
+### 地图优先 Vue 重构与 PDR 移除收口
+
+- **PDR 移除**：在 v2.35 已移除实验性惯性导航 / PDR 的基础上完成收口，确认源码、运行界面、设置项、URL 调试入口、`window` 钩子、localStorage key、地图位置层与样式均无残留；活跃文档仅保留非 PDR 调试参数与存储说明，PDR 移除记录只保留在本变更记录中。
+- **构建与语言迁移**：应用迁移到 Vite 8 + strict TypeScript ES modules，Node 24 + npm lockfile；根目录 `index.html` 为 Vite 入口，`src/main.ts` 显式导入样式并挂载 Vue 应用。删除旧单文件产物、旧构建脚本、旧数据包装与 `src/` 下顺序脚本入口；地图 / 房间 JSON 直接 import，由 Zod 4 schema 在构建与测试期校验，Zod 不进入客户端运行时。
+- **Vue 地图优先 UI**：新增地图壳 + Planner / Navigation / Settings 表面与 `src/ui/bridge.ts` 响应式 UI 切片；桌面为全屏地图 + 左侧规划卡，手机为全屏地图 + 顶部入口 + 首页 / 路线摘要 / 错误底部卡片 + 共享底部抽屉。共享组件包括 `AdaptiveSheet`（Pointer Events 拖拽、折叠 / 展开、Esc、焦点陷阱）、`BaseDialog`（Reka UI Dialog）与 `BaseCombobox`。
+- **原型确认调整**：手机首页采用校徽标题与双栏起终点、无顶部搜索栏、真实楼层栏上移与设置同排；搜索抽屉默认展开不聚焦，聚焦输入时折叠并在上方显示建议浮层，选完一端恢复展开；Settings 使用 Reka / Vant 开关与可访问语义；路线摘要 / 详情抽屉保留折叠、展开、拖拽与步骤聚焦；Navigation 为全屏地图上的顶部指令条 + 底部真实路段缩略卡。
+- **视觉与无障碍**：品牌青、路线蓝、起终点绿 / 红及画布 / 表面 / 文字 / 警告语义色收敛到 Tailwind CSS 4 `@theme` 令牌，Vant 主色映射品牌青；清理旧界面 DOM / CSS 死规则与空引用（如旧无路线浮层、空指南针指针、隐藏分隔条、未用令牌与样式），保留地图 SVG、图层、路线、真实楼层控件与指南针命令式能力。
+- **质量与测试**：新增 ESLint 10 + `eslint-plugin-vue`、Prettier 3.10、`vue-tsc`、Vitest 5（地图 / 房间 Zod schema 与路线步骤标签推导）、Playwright 1.66 行为冒烟；本轮共 43 项 Playwright 用例全部通过。新增统一最终视觉基线 `tests/visual-baseline.spec.ts`，覆盖桌面规划 / 设置 / 导航与手机首页 / 搜索推荐 / 搜索建议 / 路线摘要 / 路线详情折叠展开 / 导航 / 设置，输出到 `artifacts/visual-baseline/`（固定视口、禁用动画、不做像素 diff）。
+- **静态部署**：`vite build` 以 `base: "./"` 输出多文件 `dist/`，`scripts/check-dist.mjs` 校验相对路径、无外链脚本 / 样式 / 字体 / 图片、无运行时网络 API 且未打包 Zod；验收另以本地静态服务器验证根路径与 `/dist/` 子路径访问及运行时无外部请求。
+- **部署工作流与文档**：新增 `.github/workflows/pages.yml`（Node 24、`npm ci`、完整质量门槛、Playwright Chromium、构建 `dist/`、`upload-pages-artifact` + `deploy-pages`，push `main` + `workflow_dispatch`，`github-pages` environment）；验收阶段仅本地准备，未推送、未激活、未触发。同步重写 README、架构、构建、指南针、数据、贡献与测试文档，更新地图编辑器数据保存说明。
+
 ## v2.35 — 2026-12-23
 
 ### 移除实验性惯性导航（PDR）

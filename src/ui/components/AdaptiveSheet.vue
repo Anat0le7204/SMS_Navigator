@@ -101,7 +101,7 @@ function onPointerDown(event: PointerEvent): void {
   try {
     target.setPointerCapture(event.pointerId);
   } catch {
-    // 某些旧环境不支持 pointer capture
+    // 部分环境不支持 pointer capture
   }
 }
 

@@ -1,6 +1,6 @@
 /* ============================== 搜索与视图模型 ==============================
- * 复用旧版房间目录 / POI 搜索评分规则，并把真实数据转换为 bridge 使用的纯视图对象。
- * 不直接操作任何 DOM，供 70-app 动态加载后同步给 Vue 搜索表面。 */
+ * 将房间目录 / POI 搜索评分结果转换为 bridge 使用的纯视图对象。
+ * 不直接操作任何 DOM，由 70-app 同步给 Vue 搜索表面。 */
 import { FLOOR_BY_ID, POIS } from "./00-data";
 import { CLASS_GRADE_ORDER, CLASS_ROOMS, matchRoomPois, matchUnmappedRooms, roomInfo } from "./05-rooms";
 import type {
@@ -18,7 +18,7 @@ export function poiKey(p: Poi): string {
   return `${p.i}:${p.f}`;
 }
 
-export function floorNameOf(fid: string): string {
+function floorNameOf(fid: string): string {
   return FLOOR_BY_ID.get(fid)?.name || fid;
 }
 

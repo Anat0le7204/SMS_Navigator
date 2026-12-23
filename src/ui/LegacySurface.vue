@@ -74,7 +74,6 @@
 
       <div id="toast" class="toast" role="status" aria-live="polite"></div>
       <div id="pickHint" class="pick-hint">点击地图选择位置</div>
-      <div id="noRoute" class="no-route"><b>暂未找到可行路线</b><span>请更换起点或终点</span></div>
       <div id="tip" class="tip"></div>
     </main>
   </div>

@@ -9,13 +9,13 @@ export const FLOOR_BY_ID = new Map<string, MapFloor>(FLOORS.map((f) => [f.id, f]
 export const NODES: MapNode[] = DATA.nodes; // [x,y,floorIdx,code,name,building]
 export const N = NODES.length;
 // 只有教学楼电梯对学生限制使用；开关关闭时仅屏蔽这类电梯边，其他楼栋电梯照常可用
-export const TEACHING_BUILDING = "教学楼";
+const TEACHING_BUILDING = "教学楼";
 export const IS_TEACHING_LIFT = new Uint8Array(N);
 for (let i = 0; i < N; i++) {
   const n = NODES[i];
   IS_TEACHING_LIFT[i] = n[3] === "lifts" && n[5] === TEACHING_BUILDING ? 1 : 0;
 }
-export const EDGES: MapEdge[] = DATA.edges; // [a,b,w,kind] kind:0 walk 1 stair 2 lift 3 entry
+const EDGES: MapEdge[] = DATA.edges; // [a,b,w,kind] kind:0 walk 1 stair 2 lift 3 entry
 export const POIS: SearchPoi[] = DATA.pois.map((p) => ({ ...p, key: p.n.toLowerCase() }));
 export const LEVEL = new Map<string, number>(FLOORS.map((f) => [f.id, f.level]));
 export const UNIT = DATA.meta.unitPerMeter;
@@ -80,10 +80,9 @@ export const floorLayer = $<SVGGElement>("floorLayer");
 export const routeLayer = $<SVGGElement>("routeLayer");
 export const markerLayer = $<SVGGElement>("markerLayer");
 export const railEl = $<HTMLElement>("rail");
-export const toastEl = $<HTMLElement>("toast");
+const toastEl = $<HTMLElement>("toast");
 export const tipEl = $<HTMLElement>("tip");
 export const pickHint = $<HTMLElement>("pickHint");
-export const noRouteEl = $<HTMLElement>("noRoute");
 
 export const SVGNS = "http://www.w3.org/2000/svg";
 export const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));

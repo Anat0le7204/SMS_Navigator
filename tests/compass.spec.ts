@@ -104,7 +104,7 @@ test.describe("指南针模拟与调试状态", () => {
     await expect(toggle).toHaveAttribute("title", "点击授权使用设备指南针");
   });
 
-  test("?compass=check 的非 PDR 检查项全部通过", async ({ page }) => {
+  test("?compass=check 的指南针检查项全部通过", async ({ page }) => {
     await page.goto("/?compass=check");
     await expect
       .poll(async () => await page.evaluate(() => window.__compassCheck?.ready === true), { timeout: 15_000 })
@@ -113,12 +113,12 @@ test.describe("指南针模拟与调试状态", () => {
     const result = await page.evaluate(() => window.__compassCheck);
     expect(result?.mode).toBe("compass-check");
     for (const group of ["source", "project", "wrap", "render_wrap"]) {
-      expect(result?.checks[group], `非 PDR 检查组 ${group}`).toBe(true);
+      expect(result?.checks[group], `指南针检查组 ${group}`).toBe(true);
     }
-    const nonPdrGroups = new Set(["source", "project", "wrap", "render-wrap"]);
-    const nonPdrCases = (result?.cases || []).filter((item) => nonPdrGroups.has(item.group));
-    expect(nonPdrCases.length).toBeGreaterThan(0);
-    expect(nonPdrCases.filter((item) => !item.pass)).toEqual([]);
+    const compassGroups = new Set(["source", "project", "wrap", "render-wrap"]);
+    const compassCases = (result?.cases || []).filter((item) => compassGroups.has(item.group));
+    expect(compassCases.length).toBeGreaterThan(0);
+    expect(compassCases.filter((item) => !item.pass)).toEqual([]);
 
     const jsonText = await page.locator("#compassCheckJson").textContent();
     const parsed = JSON.parse(jsonText || "{}") as CompassCheck;

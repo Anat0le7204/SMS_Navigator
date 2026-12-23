@@ -232,7 +232,7 @@ const emptyPlanner = (): PlannerUiSlice => ({
 });
 
 /**
- * 仅 UI 表面使用的 Vue 响应式切片；旧算法 / 地图 / 指南针状态仍保持非响应式，
+ * 仅 UI 表面使用的 Vue 响应式切片；地图 / 路线 / 指南针等命令式状态仍保持非响应式，
  * 由显式 sync / action 函数通过下面的 bridge 同步，避免把高频状态代理进响应式系统。
  */
 export const uiState = reactive<UiSliceState>({

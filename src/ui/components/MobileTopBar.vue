@@ -25,7 +25,7 @@ function onOpenSettings(event: MouseEvent): void {
 </script>
 
 <template>
-  <header class="mobile-top-bar" :class="{ 'is-home-only': isHome }">
+  <header class="mobile-top-bar">
     <button
       v-if="!isHome"
       type="button"

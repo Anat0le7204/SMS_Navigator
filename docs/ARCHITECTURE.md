@@ -5,158 +5,220 @@
 ## 目录
 
 1. [总体结构](#1-总体结构)
-2. [运行时数据流](#2-运行时数据流)
-3. [路径与步骤模型](#3-路径与步骤模型)
-4. [导航模式状态机](#4-导航模式状态机)
-5. [路段缩略图](#5-路段缩略图)
-6. [构建与作用域约定](#6-构建与作用域约定)
-7. [指南针与地图旋转](#7-指南针与地图旋转)
-8. [为什么仍然产出单文件](#8-为什么仍然产出单文件)
-9. [手机端路线预览](#9-手机端路线预览)
+2. [启动链与 Vite 入口](#2-启动链与-vite-入口)
+3. [Vue App Shell 与各表面](#3-vue-app-shell-与各表面)
+4. [共享组件与视觉令牌](#4-共享组件与视觉令牌)
+5. [状态与 bridge](#5-状态与-bridge)
+6. [命令式地图模块](#6-命令式地图模块)
+7. [搜索与视图模型](#7-搜索与视图模型)
+8. [路径与步骤模型](#8-路径与步骤模型)
+9. [导航模式与取景](#9-导航模式与取景)
+10. [指南针与地图旋转](#10-指南针与地图旋转)
+11. [数据与 Zod schema](#11-数据与-zod-schema)
+12. [调试入口与本地存储](#12-调试入口与本地存储)
+13. [测试、视觉基线与静态部署](#13-测试视觉基线与静态部署)
 
 ## 1. 总体结构
 
-应用是纯前端、零依赖的原生 JavaScript + SVG。源码按职责拆分为 12 个脚本和 6 个样式文件，构建时按顺序拼接为一个 IIFE，并内联数据与图片，产出单文件 `index.html`。
+应用是一个纯前端、纯静态的 Vite 8 + Vue 3.5 + strict TypeScript 站点，地图 SVG、楼层、路线与取景仍由命令式 TypeScript 模块绘制，Vue 负责界面壳、浮层、可访问控件与响应式 UI 切片。所有依赖与资源随本地构建打包，构建产物为相对路径的多文件 `dist/`，运行时没有外部网络请求。
 
-```
-index.html
- ├─ styles/base.css          变量、重置、品牌区
- ├─ styles/panel.css         左侧规划面板、摘要、搜索
- ├─ styles/map.css           地图、楼层栏、图例、路线、缩放
- ├─ styles/navigation.css    导航模式（顶部指令条 + 底部路段卡）
- ├─ styles/mobile-preview.css 手机端路线预览（顶部起终点条 + 底部抽屉）
- └─ styles/settings.css      设置弹窗、设置/反馈入口
+核心边界：
 
-js/00-data.js               数据解析、全局状态、DOM 引用、图标、toast
-js/05-rooms.js              房间目录索引：按名称/编号匹配 POI、分类展示
-js/15-compass.js            指南针检测/授权/平滑、朝向旋转、开关状态
-js/10-floorplan.js          楼层多边形渲染、标签避让
-js/20-view.js               视口变换、缩放/平移、取景、比例尺
-js/30-router.js             Dijkstra、分步指引生成、跨层步骤
-js/40-route-render.js       路线折线、起终点/换层标记、当前步高亮
-js/50-ui.js                 摘要、楼层栏、搜索、聚焦步骤
-js/55-preview.js            手机端路线预览、抽屉展开/收起、楼层取景
-js/60-navigation.js         导航模式、路段缩略图、上一步/下一步
-js/65-settings.js           设置弹窗打开/关闭、Esc/遮罩关闭
-js/70-app.js                计算路线、地图点选、事件绑定、初始化
+- **Vue UI 层** (`src/ui/`)：App 壳、Planner / Navigation / Settings 表面、共享抽屉 / Dialog / Combobox、SearchPanel 与路线摘要 / 详情组件。
+- **bridge** (`src/ui/bridge.ts`)：只把界面需要的切片放入 Vue 响应式状态；旧算法、地图、指南针与导航状态保持非响应式，由显式 sync / action 函数同步。
+- **命令式地图层** (`src/js/`)：数据索引、楼层渲染、视口与手势、Dijkstra 路线、路线绘制、搜索评分、楼层栏、导航取景、指南针与路段缩略图。
+- **数据模型层** (`src/schemas/`)：Zod 4 schema 与类型推导、Node 侧数据校验 CLI；Zod 只在构建 / 测试期使用，不进入客户端产物。
+
+不引入 vue-router：应用是单一地图壳 + 显式浮层状态机（搜索 / 路线详情 / 设置 / 导航）。也不引入 Pinia：Vue 只接管低频率 UI 状态，地图变换、指南针平滑、导航索引等高频或算法状态留在命令式模块中。
+
+## 2. 启动链与 Vite 入口
+
+```text
+index.html                      根目录 Vite 入口页
+ └─ src/main.ts                显式导入全部样式 → createApp(App).mount("#app")
+     ├─ Vue 外壳挂载完成
+     └─ top-level await import("./js/70-app") → init()
 ```
 
-## 2. 运行时数据流
+- 根目录 `index.html` 只包含 `#app` 与 `src/main.ts` 模块入口；Vite 在构建时把资源路径改写为相对 `base: "./"`。
+- `src/main.ts` 按顺序显式导入 `theme.css`、Vant 按需样式、`ui.css`、`base.css`、`planner.css`、`map.css`、`nav.css`、`route-preview.css`，再挂载 Vue 应用。
+- Vue 外壳挂载完成后才动态加载并执行 `src/js/70-app.ts` 的 `init()`，因为命令式模块在 import 时会查询并绑定 `#map`、`#rail` 等由 `LegacySurface.vue` 渲染的 DOM。顶层 `await` 确保页面 `load` 事件等待模块事件绑定完成，避免首次交互竞态。
+- `vite.config.ts` 的 `dataValidationPlugin` 在 `buildStart` 执行 `validateDataFiles()`；构建配置关闭 `modulePreload` polyfill 与代码拆分，把全部模块合入主包，避免延迟 chunk 造成初始化竞态。
 
-```
-data/map-data.json
-      │  (构建时内联为 window.MAP_DATA)
-      ▼
-00-data.js  解析出 FLOORS / NODES / EDGES / POIS / ADJ / LEVEL
-      │
-      ├─ 10-floorplan.js  按楼层画多边形与标签
-      ├─ 20-view.js       维护 state.view，控制 SVG transform
-      ├─ 30-router.js     输入起点/终点 → Dijkstra → buildRoute → steps
-      ├─ 40-route-render.js 把 path 按楼层切段画到 routeLayer
-      ├─ 50-ui.js         摘要卡、搜索、楼层栏、步骤聚焦
-      ├─ 55-preview.js    手机端路线预览、抽屉、预览取景
-      └─ 60-navigation.js 以 steps 为单位逐条播放
-```
+## 3. Vue App Shell 与各表面
 
-房间目录 `data/room.json`（`{ date, data: [{ room_number, name, category }] }`）由构建时内联为 `window.ROOM_DATA`，`05-rooms.js` 把名称/编号映射到对应 POI，搜索时命中即以房间名 + 编号的形式展示，并带上分类。
+`src/App.vue` 始终渲染地图壳，并根据 bridge 状态挂载或切换界面表面：
 
-`state` 是单一状态源，字段包括：
-
-```js
-{
-  floor,            // 当前楼层 id
-  view,             // {x, y, s} SVG 视口变换
-  start, end,       // 起终点 POI
-  route,            // buildRoute 的结果（含 steps）
-  activeStep,       // 普通模式选中的步骤
-  pick,             // 地图点选模式：'start' | 'end' | null
-  useTeachingLift,  // 是否允许使用教学楼电梯（其他楼栋电梯不受限）
-  nav: { active, index }, // 导航模式
-  preview: { open, expanded }, // 手机端路线预览：显示中 / 步骤抽屉展开
-  compass: { state, enabled, heading, rot, ... } // 指南针
-}
+```text
+.app-shell
+ ├─ LegacySurface.vue       地图 SVG 图层、真实楼层栏、地图控件、图例、Toast、点选提示、悬停提示
+ ├─ PlannerSurface.vue      桌面规划卡 / 手机首页、顶部入口、底部卡片与搜索 / 路线详情抽屉
+ ├─ NavigationSurface.vue   导航全屏层（v-if navigation.active）
+ └─ SettingsSurface.vue     设置抽屉 / 设置弹窗
 ```
 
-## 3. 路径与步骤模型
+### LegacySurface：仅剩地图壳
 
-`buildRoute()` 把 Dijkstra 的节点序列转换成“同层腿 + 跨层过渡”：
+`LegacySurface.vue` 是唯一保留的命令式 DOM 过渡层，只提供地图渲染与地图交互所必需的元素：`#map` / `#world` / `#floorLayer` / `#routeLayer` / `#markerLayer`、`#rail`、缩放 / 整层 / 整条路线控件、图例 / 比例尺、Toast、地图点选提示和悬停提示。业务界面（搜索、路线摘要与详情、设置、导航、错误提示）全部由 Vue 表面负责。
 
-- 同层腿做 RDP 简化（容差 12 地图单位），按转角切分为“直行 / 左转 / 右转 / 稍向左 / 稍向右 / 掉头”步骤；
-- 小于 15 m 的碎步合并进下一步，避免“右转 4 米、左转 15 米”这类噪音；
-- 跨层边合并为一条“走楼梯 A2，上 1 层（L1 → L2）”步骤，并带 `dirLabel` 供地图气泡使用；
-- 每一步包含：`type`、`floor`、`icon`、`text`、`dist`、`weight`、`pts`、`bld`、`floorName`。
+### PlannerSurface
 
-`route.distance` 是 Dijkstra 的加权距离（含跨层当量）；`step.weight` 用于导航模式计算“剩余距离”。
+通过 `matchMedia("(min-width: 981px)")` 在桌面与手机布局间切换：
 
-## 4. 导航模式状态机
+- **桌面**：`DesktopPlanner.vue` 渲染左侧悬浮规划卡片，包含 `SearchPanel`（桌面内联建议与快捷推荐）、`RouteSummaryContent`、`RouteSteps` 以及无路线时的电梯操作入口。
+- **手机**：`MobileTopBar.vue` 提供路线入口 pill 与设置按钮；`.bottom-dock` 按状态渲染 `MobileHomeCard`、`RoutePreviewCard` 或 `RouteErrorCard`。
+- 手机搜索抽屉与路线详情抽屉都由 `AdaptiveSheet.vue` 渲染。搜索抽屉默认展开、不自动聚焦输入框；点击输入框时折叠，`SearchPanel` 通过 Teleport 把建议浮层挂到 `.sheet-layer` 并锚定到输入框上方。路线详情抽屉支持折叠 / 展开与拖拽，点击步骤后收起并聚焦地图路段。
 
-```
-planning ──[开始导航]──▶ navigating ──[上一步/下一步]──▶ navigating
+### NavigationSurface
+
+`NavigationSurface.vue` 在导航激活时显示 `.nav-overlay`：顶部当前导航指令条（步骤号、方向图标、指令、标签、进度、设置 / 反馈 / 退出）+ 底部当前路段卡（真实楼层缩略图、剩余距离 / 时间、进度条、上一步 / 下一步 / 完成）。全局键盘处理 `ArrowLeft` / `ArrowRight` / `Escape`，并与设置弹窗互斥。
+
+### SettingsSurface 与 SettingsPanel
+
+设置由 `AdaptiveSheet.vue` 统一承载：桌面映射为 Reka UI Dialog，手机为共享底部抽屉。`SettingsPanel.vue` 使用 Reka UI `SwitchRoot`（陀螺仪方向）与 Vant `Switch`（教学楼电梯），并展示距离 / 时间说明、反馈与项目仓库链接。状态文字、禁用态、`aria-*`、焦点陷阱、焦点恢复和 `Esc` 关闭由组件与 bridge 状态共同保证。
+
+## 4. 共享组件与视觉令牌
+
+- `src/ui/components/AdaptiveSheet.vue`：手机底部抽屉（Pointer Events 拖拽、速度 / 距离吸附、折叠 / 展开、遮罩、`Esc`、Tab 焦点陷阱与焦点恢复，背景滚动锁）与桌面 `BaseDialog` 的适配层。
+- `src/ui/components/BaseDialog.vue`：Reka UI Dialog 的共享桌面弹窗外壳（标题 / 描述 / 关闭按钮 / 焦点入口）。
+- `src/ui/components/BaseCombobox.vue`：Reka UI Combobox 的共享可访问下拉包装，供后续表单控件复用。
+- 路线相关组件：`RouteSummaryContent`、`RoutePreviewCard`、`RouteDetails`、`RouteSteps`、`RouteErrorCard`、`RouteThumb`，步骤图标与类型标签由 `routeStepVisuals.ts` 统一推导。
+- 视觉令牌：`src/styles/theme.css` 使用 Tailwind CSS 4 的 `@theme` 定义品牌青、路线蓝、起终点绿 / 红、画布 / 表面 / 文字 / 线条 / 警告 / 遮罩语义色、阴影、字号、圆角与间距；`ui.css` 把 Vant 主色映射为品牌青。布局与组件样式集中在 `src/styles/*.css`，不再使用多套互相覆盖的手写皮肤。
+
+## 5. 状态与 bridge
+
+### 非响应式命令式状态
+
+`src/js/00-data.ts` 导出单一 `state`（`AppState`），字段包括楼层、视口变换、起终点、路线、选中步骤、地图点选、教学楼电梯偏好、拖拽状态、导航索引、手机预览标记与指南针状态。高频路径（`view`、指南针 `heading` / `rot`、导航索引、拖拽）不放入 Vue 响应式系统。
+
+### 响应式 UI 切片
+
+`src/ui/bridge.ts` 维护 `uiState`：
+
+- `settingsOpen` / `settingsSnap`
+- `compass`（phase / reason / enabled / supported）
+- `teachingLift`
+- `planner`：起终点视图、路线摘要与楼层分组、错误视图、搜索词 / 命中 / 快捷校门 / 年级 / 常用地点、搜索与详情抽屉状态、选中步骤
+- `navigation`：当前步骤视图、剩余距离 / 时间、进度、按钮状态
+
+命令式模块通过 `syncPlannerUi`、`syncCompassUi`、`syncTeachingLiftUi`、`syncNavigationUi`、`syncPreviewOpenUi`、`syncSelectedStepUi` 等函数推送纯视图对象；Vue 组件通过 `openSearchSheetFromUi`、`choosePlaceFromUi`、`startNavigationFromUi` 等薄动作函数反向调用 `70-app` / `15-compass` 注册的 `UiBridgeActions`。这样地图与算法对象不会被 Vue Proxy 代理，界面与命令式逻辑之间保持显式契约。
+
+## 6. 命令式地图模块
+
+| 模块 | 职责 |
+|---|---|
+| `src/js/00-data.ts` | JSON import、派生索引（楼层 / 节点 / 边 / POI / 邻接表 / 教学楼电梯标记）、非响应式 `state`、DOM 引用、通用工具、微信 `body.wechat` 标记、toast 与全局错误提示 |
+| `src/js/05-rooms.ts` | 房间目录索引、编号 / 名称规范化、年级班级快捷列表、目录搜索与未映射房间提示 |
+| `src/js/10-floorplan.ts` | 楼层多边形 SVG 渲染、房间两行标签、屏幕空间碰撞避让、标签反向旋转 |
+| `src/js/15-compass.ts` | 指南针能力检测 / 授权 / 模拟 / 轮询、朝向平滑、地图旋转驱动、`?compass=check` 与性能探针 |
+| `src/js/20-view.ts` | 视口变换（含旋转锚点）、取景（整层 / 路线 / 导航 / 预览留白）、滚轮 / 指针拖拽 / 双指缩放、比例尺、`screenToMap` |
+| `src/js/30-router.ts` | Dijkstra 最短路（屏蔽 / 允许教学楼电梯）、RDP 简化、转角识别、跨层与入口步骤生成 |
+| `src/js/40-route-render.ts` | 当前楼层路线折线、起终点与换层标记（反向旋转保持正立）、当前步骤高亮 |
+| `src/js/45-search.ts` | POI / 房间目录搜索评分、结果视图模型、快捷校门 / 年级班级 / 常用地点 |
+| `src/js/50-ui.ts` | 距离 / 时长 / 概览标签推导、真实楼层栏渲染与当前步聚焦 |
+| `src/js/60-navigation.ts` | 导航开始 / 退出 / 步进、当前路段视图与缩略图同步、导航取景、`__navStatus` |
+| `src/js/70-app.ts` | 初始化、路由计算、地图点选、偏好读写、bridge 动作注册、窗口 / 控件事件绑定、URL 参数 |
+| `src/js/mobile-preview.ts` | 手机断点判断、预览留白、当前层路线取景、单步聚焦、`openPreview` / `closePreview` 状态同步 |
+| `src/js/nav-geometry.ts` | 导航指令条 / 路段卡占用区域计算与步骤包围盒 |
+| `src/js/nav-thumb.ts` | 用真实楼层平面与步骤路径生成导航缩略图 SVG |
+
+地图 SVG 的 `#world` 变换为 `translate(A) rotate(θ) translate(-A) translate(x, y) scale(s)`；缩放、平移、点选都做旋转逆变换，保证旋转后光标与触摸位置不漂移。标签只在碰撞布局后对可见项绕锚点反向旋转，起终点 / 换层标记组同样反向旋转。
+
+## 7. 搜索与视图模型
+
+搜索分为两层：
+
+1. `05-rooms.ts` 把 `data/room.json` 规范化为房间目录条目，忽略空格、括号与常见分隔符，因此 `高一(1)班` 与 `高一1班` 等价；`matchRoomPois` 与 `matchUnmappedRooms` 分别返回可导航命中与仅目录存在的提示。
+2. `45-search.ts` 合并房间目录评分与 `map-data.json` 的 POI 评分，对教室类加权、对楼梯 / 电梯降权，并生成 `SearchHitView`、`EndpointView`、快捷校门 / 年级班级 / 常用地点视图。所有视图对象不含 DOM 引用，由 `70-app` 同步到 bridge。
+
+手机搜索交互状态机：
+
+- 点击首页起点 / 终点打开搜索抽屉（`searchOpen=true`，默认 `searchSnap="expanded"`，不自动聚焦输入框）。
+- 点击 / 聚焦输入框时 `searchSnap="collapsed"`，`SearchPanel` 在输入框上方显示建议浮层；`abort` / 关闭按钮可关闭抽屉。
+- 选中地点后，如果另一端为空则切到另一端并恢复展开；两端齐全则关闭抽屉并计算路线。
+- 桌面端保持内联建议与快捷推荐，文档 `pointerdown` 会收起桌面建议 / 快捷区。
+
+地图点选由 `70-app.ts` 的 `setPick` / `handlePick` 处理：当前楼层内搜索附近节点，按节点类型施加代价并吸附最近的房间 / 楼梯 / 电梯。
+
+## 8. 路径与步骤模型
+
+`30-router.ts` 的 `dijkstra(startIdx, endIdx, useTeachingLift)` 在邻接表上求最短路：
+
+- 关闭教学楼电梯时只屏蔽 `building === "教学楼"` 的电梯边；其他楼栋电梯仍可使用。
+- `buildRoute()` 把节点序列拆成同层腿与跨层 / 入口过渡，RDP 简化（容差 12 地图单位），按转角切分直行 / 左转 / 右转 / 稍向左 / 稍向右 / 掉头步骤，合并小于 15 m 的碎步。
+- 跨层边生成 `vertical` 步骤（楼梯 / 电梯），带 `prevFloor`、`fromPts`、`dirLabel`；出入口生成 `entry` 步骤；终点生成 `end` 步骤。
+- 每步包含 `type`、`floor`、`icon`、`text`、`dist`、`sub`、`pts`、`weight`、`bld`、`floorName` 等字段；`route.distance` 为含跨层当量的加权距离。
+
+`50-ui.ts` 从真实路线推导距离（米 / 公里）、预计时长（约 1.25 m/s + 楼梯 / 电梯 / 换层折算）、桌面元信息与手机概览标签，避免多套估算不一致。
+
+## 9. 导航模式与取景
+
+```text
+planning ──[开始导航]──▶ navigating ──[上一步 / 下一步]──▶ navigating
     ▲                        │
-    └────[结束/完成/Esc]─────┘
+    └────[完成 / 退出 / Esc]──┘
 ```
 
-进入导航时：
+- 开始导航：`startNavigation()` 记录来源与 opener，关闭手机预览 / 路线详情，设置 `state.nav.active`，切到第 1 步并 `focusStep(0, { nav: true })`；同步 `NavigationSurface` 视图切片并重新取景。
+- 导航中：`fitStepNav()` 使用 `stepBounds()` 扩为至少 700 × 520 地图单位，最大缩放 2.4，按 `navInsets()` 让出顶部指令条与底部路段卡。
+- 结束导航：`exitNavigation()` 清理导航状态与指南针传感器，恢复开始导航前焦点；若从手机路线预览进入则回到预览摘要，否则回到整条路线取景。
+- 路段缩略图由 `nav-thumb.ts` 用当前楼层多边形（L1 叠加室外背景）、步骤折线与起终点 / 换层标记生成内联 SVG，由 `RouteThumb.vue` 展示。
 
-1. `body.navigating` 隐藏左侧面板，地图改为全屏 fixed；
-2. `focusStep(0, {nav:true})` 切到起点楼层，按导航留白（顶部指令条 + 底部路段卡）取景；
-3. `renderNav()` 更新指令条、缩略图、剩余距离、进度条与按钮状态；
-4. `navTo()` 只改变 `state.nav.index` 并调用 `focusStep`，地图、楼层、缩略图同步。
+手机预览的取景由 `mobile-preview.ts` 负责：`previewInsets()` 读取顶部栏 / 楼层栏 / 路线摘要卡实际尺寸，`fitRouteOnFloor()` 只取当前楼层的路线段，`fitStepPreview()` 聚焦单步并收起详情抽屉。
 
-导航模式下 `focusStep` 使用 `fitStepNav()`：步骤包围盒至少 70 m × 52 m，最大缩放 2.4 px/单位，避免短步骤把地图放得过大。
+## 10. 指南针与地图旋转
 
-## 5. 路段缩略图
+- 仅导航模式旋转地图：`state.nav.active && state.compass.enabled` 时目标角为 `-heading`，规划页保持正北。
+- 支持 iOS `webkitCompassHeading`（叠加 `screen.orientation.angle`，忽略负精度）与 `deviceorientationabsolute` / `absolute` alpha 两种来源；最短角 EMA 平滑与 `requestAnimationFrame` 缓动按时间步长归一化。
+- 默认授权：非 iOS 探测到有效方向事件后按本地偏好开启（默认开启）；需要 `requestPermission()` 的环境在首次 `touchend` / `click` / `keydown` 用户手势中自动请求，设置中的「陀螺仪方向」开关可随时关闭或重试。
+- `?compass=sim`、`check`、`unsupported`、`prompt`、`denied` 与 `__compassSetHeading` / `__compassCheck` 保留用于调试和验收；`?perf=1` 把旋转帧间隔写入页面标题。
+- 地图旋转时 `applyView()` 使用旋转锚点，`updateLabelRotation()` 与 `updateMarkersScale()` 让标签和标记保持正立；楼层 / 标签 / 标记 / 比例尺写入都做值变化去重。
 
-`thumbSvg(step)` 生成一段内联 SVG：
+详见 [COMPASS.md](COMPASS.md)。
 
-- 以步骤包围盒为基础，按 1.62:1 比例扩展并留边；
-- 画当前楼层的多边形（按 `DRAW_ORDER` 排序，确保房间在室内地面之上）；
-- L1 额外叠加室外的道路 / 草地 / 水体 / 建筑轮廓；
-- 画步骤折线（白描边 + 蓝色主线）；
-- 起终点圆点 / 换层橙色圆点，半径按视口宽度比例计算，保证缩略图里可见；
-- 换层或出入口步骤会纳入附近 10 个房间，避免缩略图落在楼栋边缘的空地上。
+## 11. 数据与 Zod schema
 
-## 6. 构建与作用域约定
+- `data/map-data.json`：17 层平面、5,888 节点、6,745 条无向边、1,880 个 POI（1,878 个命名可搜索）。`src/js/00-data.ts` 直接 JSON import 后构建楼层 / 节点 / 邻接表 / POI 索引。
+- `data/room.json`：日期、编号 / 名称 / 分类的 372 条房间目录；`05-rooms.ts` 构建编号、名称与年级班级索引，未映射房间只做搜索提示。
+- `src/schemas/map-data.ts`：严格对象与元组 schema，校验 meta、楼层顺序、多边形坐标成对且为有限数、节点 / 边 / POI 引用完整性；类型由 `z.infer` 推导。
+- `src/schemas/room.ts`：校验日期格式、分类枚举、非空字段、严格字段集合与编号唯一性。
+- `src/schemas/validate-data.ts` 与 `scripts/validate-data.ts`：Node 24 直接运行的数据校验 CLI，同时被 Vite `buildStart` 调用；`tests/unit/data-schema.test.ts` 覆盖合法数据与典型非法输入。
 
-开发时各脚本以传统 `<script>` 顺序加载，顶层 `const` / `function` 位于全局词法环境，天然共享；构建时再把全部脚本包进一个 IIFE，避免污染 `window`。
+Zod 仅被 schema 校验入口和测试引用，客户端业务模块只使用 `import type`，因此不会打包进 `dist/`。
 
-因此：
+## 12. 调试入口与本地存储
 
-- 新增模块时按依赖顺序插入 `index.html`；
-- 不要重复声明同名顶层常量；
-- 初始化逻辑集中在 `70-app.js` 末尾的 `init()`；`20-view.js`、`55-preview.js`、`60-navigation.js`、`65-settings.js` 的顶层事件绑定是例外（脚本位于 body 末尾，DOM 已就绪）。
+### URL 参数
 
-## 7. 指南针与地图旋转
+| 参数 | 作用 |
+|---|---|
+| `?start=南门&end=D202` | 按搜索词预填起点 / 终点 |
+| `?f=L2&z=1.2&cx=4000&cy=4000` | 指定初始楼层、缩放与中心（无 `z` 时按楼层取景） |
+| `?demo=0` | 关闭默认「南门 → D202」示例路线 |
+| `?nav=1` | 有路线时载入后直接进入导航模式 |
+| `?perf=1` | 旋转逐帧间隔写入页面标题 |
+| `?compass=sim&heading=90` | 模拟指南针支持并固定朝向 90° |
+| `?compass=check` | 运行指南针来源 / 投影 / 环绕 / 平滑跟随检查 |
+| `?compass=unsupported` / `prompt` / `denied` | 模拟不支持 / 待授权 / 权限被拒绝 |
 
-- 默认授权：非 iOS 设备探测到方向传感器后默认开启；iOS 等需要 `DeviceOrientationEvent.requestPermission()` 的环境，在用户首次触摸 / 按键时自动请求权限（用户明确关闭过则不再自动请求）。设置弹窗中的「使用陀螺仪」开关可随时关闭、重新授权。
-- 仅导航模式旋转：`state.nav.active && state.compass.enabled` 时，目标旋转角为 `-heading`；规划页目标为 0。
-- 视口变换扩展为 `translate(A) rotate(θ) translate(-A) translate(x,y) scale(s)`，`A` 为旋转锚点（`fitBounds` 设为可用区域中心）。
-- `fitBounds` 按旋转后的外接矩形计算缩放；`screenToMap`、`zoomAt`、拖拽都做了逆旋转，保证缩放/平移/点选不漂移。
-- 标签在碰撞布局后只对可见项绕自身锚点反向旋转；起终点/换层标记组同样反向旋转，保证文字正立。
-- 详见 [COMPASS.md](COMPASS.md)。
+### 运行时钩子
 
-## 8. 为什么仍然产出单文件
+- `window.__compassSetHeading(angle)`：模拟模式下修改朝向。
+- `window.__compassCheck` / `#compassCheckJson`：`?compass=check` 的结果，包含 `source`、`project`、`wrap`、`render_wrap` 检查组。
+- `window.__compassCheckRun()`：重新运行上述检查。
+- `window.__navStatus()`：读取导航激活状态、当前步数、总步数、预览状态、楼层与提示。
 
-校内使用场景经常是离线、拷贝、双击打开。单文件产物避免了静态服务器、跨域 fetch、图片路径等问题；多文件源码只服务于开发维护。构建脚本只做“内联”，不改变运行时行为。
+### localStorage
 
-## 9. 手机端路线预览
+- `szzx.compass`：指南针偏好，`"1"` 开启 / `"0"` 关闭；用户关闭后不再自动请求授权。
+- `sms.teachingLift`：教学楼电梯偏好，`"1"` 允许 / `"0"` 不使用。
 
-窄屏（`max-width:760px`，或高度 ≤520px 的横屏设备）首页为「上半屏地图 + 下半屏操作」，点摘要卡的「查看路线」后进入预览形态，桌面端不启用。
+## 13. 测试、视觉基线与静态部署
 
-```
-body.m-previewing
- ├─ 地图（fixed 全屏）
- ├─ .m-top     返回 / 起点 / 终点 / 交换
- ├─ .rail      楼层选择（竖屏横排，横屏左侧竖排）
- ├─ .m-tools   设置 / 反馈
- └─ .m-sheet   视口 78% 高的底部抽屉（矮屏 88%，横屏贴近满高）
-     ├─ .m-peek   常驻：距离、时长、起终点与楼层、概览标签、开始导航
-     └─ .m-detail 展开：按楼层分组的分步指引
-```
+- **Vitest**：`tests/unit/*.test.ts` 校验地图 / 房间 Zod schema 与路线步骤标签推导。
+- **Playwright**：`tests/*.spec.ts` 在 `vite preview` 提供的真实构建产物上，通过可访问角色、文本、URL 参数与 localStorage 验证桌面 / 手机搜索、路线、抽屉、设置、导航、指南针、微信安全区与矮屏布局。
+- **最终视觉基线**：`tests/visual-baseline.spec.ts` 在固定视口下以禁用动画截图到 `artifacts/visual-baseline/`（运行时生成、gitignored），覆盖桌面规划 / 设置 / 导航与手机首页 / 搜索推荐 / 搜索建议 / 路线摘要 / 路线详情折叠展开 / 导航 / 设置；只作视觉回归基线，不做脆弱像素 diff。
+- **静态产物**：`vite build` 输出 `dist/index.html`、`dist/assets/index-*.js`、`dist/assets/index-*.css` 与校徽 PNG；`scripts/check-dist.mjs` 检查 HTML / CSS 相对路径、无外链脚本 / 样式 / 字体 / 图片、无 `fetch` / `XHR` 等运行时网络 API，并确认客户端 JS 不含 Zod。`base: "./"` 支持根路径与任意子路径部署。
+- **GitHub Actions**：`.github/workflows/pages.yml` 在 `main` push 或手动触发时运行完整质量门槛，上传 `dist/` 作为 Pages artifact 并通过 `actions/deploy-pages` 发布；工作流需在仓库 Pages 设置中启用 GitHub Actions source 后生效。
 
-- 抽屉折叠时用 `transform: translateY(calc(100% - var(--m-peek)))` 只露出 `.m-peek`；`--m-peek` 由 `measurePeek()` 实测内容高度写入 `body`，避免不同字号或换行导致露出不全。
-- 竖屏顶部顺序为起终点条 → 楼层栏 → 设置 / 反馈；微信内置浏览器已预留状态栏空间，`00-data.js` 检测到 `MicroMessenger` 时给 `body` 加 `wechat` 类，`base.css` 将预览页顶部安全区归零，避免重复留白。
-- 展开 / 收起由按钮、`mGrab` 拖拽（Pointer Events + `touch-action:none`）或点击步骤触发；`.m-detail` 折叠时 `visibility:hidden`，不会进入 Tab 序。
-- 概览的距离 / 时长 / 标签由 `routeDistance()`、`routeMinutes()`、`routeMetaItems()` 生成，与桌面摘要共用，避免两套估算；其中时长按距离、楼梯、电梯与换层次数折算。
-- 取景：`previewInsets()` 返回顶部起终点条、楼层栏、设置 / 反馈按钮与底部抽屉占用的像素；`fitRouteOnFloor()` 只取当前楼层的路线段包围盒（各层共用平面坐标，跨层合并会把当前层路线挤扁），`fitStepPreview()` 在点步骤时聚焦单段。`fitBounds()` 在预览态默认使用这些留白。
-- 进入 / 退出：手机端 `computeRoute()` 成功后停留在首页（上半屏地图、下半屏起终点与「查看路线 / 开始导航」），点「查看路线」才 `openPreview()`；已在预览中重新算路时保持预览。返回键 `closePreview()` 回到首页。开始导航先收起预览，`navFromPreview` 记录来源，结束导航后回到预览。跨断点缩放时自动退出预览并重新取景。
+构建、部署与命令细节见 [BUILD.md](BUILD.md)，测试说明见 [tests/README.md](../tests/README.md)。

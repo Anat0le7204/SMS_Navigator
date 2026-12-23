@@ -2,7 +2,7 @@ import { test as base, expect } from "@playwright/test";
 
 /**
  * 所有测试默认监听浏览器控制台错误与未捕获异常；
- * 本基线在旧版构建上应当零错误（若旧版存在已知噪音，需在此显式记录并说明）。
+ * 当前构建应保持零错误（若存在已知噪音，需在此显式记录并说明）。
  */
 export const test = base.extend<{ consoleGuard: void }>({
   consoleGuard: [

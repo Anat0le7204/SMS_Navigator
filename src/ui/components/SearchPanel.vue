@@ -119,7 +119,7 @@ function updateOverlayAnchor(): void {
   const layerRect = layer.getBoundingClientRect();
   const fieldsRect = fields.getBoundingClientRect();
   if (layerRect.height <= 0 || fieldsRect.width <= 0) return;
-  // 与旧版一致：浮层底边位于起点/终点输入框上方 6px，随抽屉高度过渡实时跟随
+  // 浮层底边位于起点/终点输入框上方 6px，随抽屉高度过渡实时跟随
   const bottom = Math.round((layerRect.bottom - fieldsRect.top + 6) * 10) / 10;
   if (Number.isFinite(bottom) && bottom > 0 && bottom !== overlayBottom.value) {
     overlayBottom.value = bottom;

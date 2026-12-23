@@ -1,19 +1,5 @@
 :root {
   color-scheme: light;
-  --bg: var(--color-canvas);
-  --panel: var(--color-surface);
-  --line: var(--color-line);
-  --line-soft: var(--color-line-soft);
-  --text: var(--color-ink);
-  --muted: var(--color-ink-muted);
-  --faint: var(--color-ink-faint);
-  --brand: var(--color-brand-600);
-  --brand-2: var(--color-brand-500);
-  --brand-soft: var(--color-brand-50);
-  --route: var(--color-route);
-  --start: var(--color-start);
-  --end: var(--color-end);
-  --shadow: var(--shadow-card);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }

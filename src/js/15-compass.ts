@@ -1,5 +1,5 @@
 /* ============================== 指南针 / 朝向旋转 ============================== */
-import { $opt, state, toast } from "./00-data";
+import { state, toast } from "./00-data";
 import { applyView } from "./20-view";
 import { refitNavForCompass } from "./60-navigation";
 import { registerUiBridgeActions, syncCompassUi } from "../ui/bridge";
@@ -65,11 +65,11 @@ function perfReport(): void {
   document.title = `PERF n=${a.length} p50=${q(0.5)} p90=${q(0.9)} max=${a[a.length - 1].toFixed(1)} >33ms=${over} LoAFmax=${loaf}`;
 }
 
-export function norm360(d: number): number {
+function norm360(d: number): number {
   return ((d % 360) + 360) % 360;
 }
 
-export function norm180(d: number): number {
+function norm180(d: number): number {
   const v = ((((d + 180) % 360) + 360) % 360) - 180;
   return v;
 }
@@ -81,18 +81,18 @@ export function compassSupported(): boolean {
 function screenAngleDeg(): number {
   const orientation = screen.orientation;
   if (orientation && typeof orientation.angle === "number") return orientation.angle;
-  const legacy = (window as Window & { orientation?: unknown }).orientation;
-  return typeof legacy === "number" ? legacy : 0;
+  const fallbackOrientation = (window as Window & { orientation?: unknown }).orientation;
+  return typeof fallbackOrientation === "number" ? fallbackOrientation : 0;
 }
 
 /* iOS 的 webkitCompassHeading 是相对“设备物理顶端”（自然方向）的，不是屏幕顶端：
    横屏必须补 screen.orientation.angle，否则会固定差 90°/270°。 */
-export function headingFromWebkit(webkit: number, angle: number | null | undefined): number {
+function headingFromWebkit(webkit: number, angle: number | null | undefined): number {
   return norm360(webkit + (angle || 0));
 }
 
 /* alpha 逆时针增长，设备物理顶端朝向 = 360-alpha；再补屏幕相对设备的转角。 */
-export function headingFromAlpha(alpha: number, angle: number | null | undefined): number {
+function headingFromAlpha(alpha: number, angle: number | null | undefined): number {
   return norm360(360 - alpha + (angle || 0));
 }
 
@@ -146,18 +146,6 @@ export function compassRotationDeg(): number {
   return state.compass.rot || 0;
 }
 
-let lastNeedleRot = NaN;
-export function updateCompassNeedle(): void {
-  const needle = $opt<SVGElement>("compassNeedle");
-  if (!needle) return;
-  const c = state.compass;
-  const deg = c.rot || 0;
-  if (Math.abs(deg - lastNeedleRot) < 0.05) return;
-  lastNeedleRot = deg;
-  // 与地图旋转角保持一致（北向指针指向屏幕上的真北），随缓动平滑转动
-  needle.style.transform = `rotate(${deg.toFixed(2)}deg)`;
-}
-
 function renderCompassButton(): void {
   const c = state.compass;
   syncCompassUi({
@@ -166,7 +154,6 @@ function renderCompassButton(): void {
     enabled: c.enabled,
     supported: compassSupported()
   });
-  updateCompassNeedle();
 }
 
 function saveCompassPref(on: boolean): void {
@@ -239,7 +226,6 @@ export function startCompassTick(): void {
         c.rot = target;
         applyView();
       }
-      updateCompassNeedle();
       return;
     }
 
@@ -247,7 +233,6 @@ export function startCompassTick(): void {
     const k = 1 - Math.pow(1 - 0.22, dt / 16.67);
     c.rot = norm180(c.rot + d * k);
     applyView();
-    updateCompassNeedle();
     compassRAF = requestAnimationFrame(step);
   };
   compassRAF = requestAnimationFrame(step);
@@ -402,7 +387,6 @@ export function initCompass(): void {
       c.heading = norm360(d);
       c.hasSignal = true;
       if (state.nav.active) startCompassTick();
-      updateCompassNeedle();
     };
     return;
   }
@@ -439,9 +423,7 @@ export function initCompass(): void {
     renderCompassButton();
     return;
   }
-  // 传感器通常要求安全上下文；file:// 在部分浏览器仍可工作，先放行探测
-  const secureContext = window.isSecureContext || location.protocol === "file:";
-  if (!secureContext) {
+  if (!window.isSecureContext) {
     c.state = "unsupported";
     c.reason = "指南针需要 HTTPS 或 localhost 环境";
     renderCompassButton();

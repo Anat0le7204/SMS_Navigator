@@ -10,7 +10,7 @@ map-data.json 有 6000+ 节点，标准 indent=2 会膨胀到 22 万行、3.4MB�
     压成一行，一条记录一行，便于逐行 diff；
   - 超长的纯数字数组（多边形顶点坐标）按 max_width 折行。
 
-注意：打包成单文件页面时不要用这里，scripts/build.py 会另外压缩成单行。
+注意：构建直接 import JSON，不需要额外压缩成一行。
 """
 import json
 

@@ -5,7 +5,6 @@ export type { RoomCategory, RoomData, RoomItem };
 export type { MapData, MapEdge, MapFloor, MapLabel, MapNode, MapPoly, MapPoi };
 
 export type MapPolyType = MapPoly["t"];
-export type MapLabelCategory = MapLabel["c"];
 
 export type SearchPoi = MapPoi & { key: string };
 export type Poi = Omit<MapPoi, "id"> & {
@@ -79,11 +78,11 @@ export type Transition = {
   via?: string;
 };
 
-export type ViewState = { x: number; y: number; s: number; ax: number | null; ay: number | null };
+type ViewState = { x: number; y: number; s: number; ax: number | null; ay: number | null };
 
 export type CompassLifecycle = "checking" | "prompt" | "supported" | "unsupported" | "denied";
 
-export type CompassState = {
+type CompassState = {
   state: CompassLifecycle;
   reason: string;
   enabled: boolean;
@@ -98,7 +97,7 @@ export type CompassState = {
   orientHandler?: (event: Event) => void;
 };
 
-export type DragState = { x: number; y: number; vx: number; vy: number; moved: boolean };
+type DragState = { x: number; y: number; vx: number; vy: number; moved: boolean };
 export type PickField = "start" | "end";
 
 export type AppState = {

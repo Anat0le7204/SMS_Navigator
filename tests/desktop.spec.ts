@@ -35,7 +35,7 @@ test.describe("桌面端：默认路线与路线规划", () => {
     await expect(page.locator("#routeLayer .route-line")).not.toHaveCount(0);
     await expect(page.locator("#markerLayer .mk")).not.toHaveCount(0);
     expect(await page.locator("#markerLayer").textContent()).toContain("起");
-    await expect(page.locator("#noRoute")).toBeHidden();
+    await expect(page.locator("#noRoute")).toHaveCount(0);
 
     const l1 = page.locator('#rail button[data-f="L1"]');
     await expect(l1).toHaveClass(/active/);

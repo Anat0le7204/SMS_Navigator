@@ -141,7 +141,7 @@ test.describe("桌面端：Navigation 新表面", () => {
     await expect(startBtn).toBeFocused();
   });
 
-  test("设置入口与 Esc 只关闭设置、反馈/仓库入口与无 PDR 控件", async ({ page }) => {
+  test("设置入口与 Esc 只关闭设置、反馈/仓库入口与导航控件", async ({ page }) => {
     await page.goto(`/?start=南门&end=D202&${NO_PROMPT}`);
     const summary = page.getByRole("region", { name: "路线摘要" });
     await summary.getByRole("button", { name: "开始导航" }).click();

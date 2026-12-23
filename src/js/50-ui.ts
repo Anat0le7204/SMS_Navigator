@@ -8,7 +8,7 @@ import { fitStepNav } from "./60-navigation";
 import { syncSelectedStepUi } from "../ui/bridge";
 import type { Bounds, MapFloor, Route } from "./types";
 
-export function normBuilding(b: string): string {
+function normBuilding(b: string): string {
   if (!b) return "";
   if (b.indexOf("宿舍") >= 0) return "宿舍区";
   if (b === "steam") return "STEAM 中心";
@@ -158,11 +158,6 @@ export function renderRail(): void {
       }
     });
     railEl.appendChild(b);
-    if (fid === "L1") {
-      const sep = document.createElement("div");
-      sep.className = "rail-sep";
-      railEl.appendChild(sep);
-    }
   }
 }
 

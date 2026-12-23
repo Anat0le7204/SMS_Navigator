@@ -11,16 +11,16 @@ import { POIS } from "./00-data";
 import type { ClassRoom, Poi, RoomCategory, RoomData, RoomEntry } from "./types";
 
 const ROOM_DATA: RoomData = roomDataJson as RoomData;
-export const ROOM_CATEGORIES: readonly string[] = ["教室", "功能室", "宿舍", "办公室"];
+const ROOM_CATEGORIES: readonly string[] = ["教室", "功能室", "宿舍", "办公室"];
 
 // 名称/编号规范化：小写、去空格与括号分隔符，便于「高一(1)班 / 高一1班」都能命中
-export function normRoomKey(s: string | null | undefined): string {
+function normRoomKey(s: string | null | undefined): string {
   return String(s || "")
     .toLowerCase()
     .replace(/[\s()（）[\]【】·・、,，.。_\-/\\]+/g, "");
 }
 
-export const ROOM_ENTRIES: RoomEntry[] = ROOM_DATA.data
+const ROOM_ENTRIES: RoomEntry[] = ROOM_DATA.data
   .map((r) => {
     const num = String(r.room_number || "").trim();
     const name = String(r.name || "").trim() || num;
@@ -37,13 +37,13 @@ export const ROOM_ENTRIES: RoomEntry[] = ROOM_DATA.data
   .filter((r) => r.num && r.name);
 
 // 房间编号 → 目录条目（地图标签按编号取名称）
-export const ROOM_BY_NO = new Map<string, RoomEntry>();
+const ROOM_BY_NO = new Map<string, RoomEntry>();
 for (const r of ROOM_ENTRIES) {
   if (!ROOM_BY_NO.has(r.num)) ROOM_BY_NO.set(r.num, r);
 }
 
 // 房间编号 → POI（编号可能与卫生间等重名，优先取教室类）
-export const POI_BY_ROOM_NO = new Map<string, Poi>();
+const POI_BY_ROOM_NO = new Map<string, Poi>();
 for (const p of POIS) {
   const cur = POI_BY_ROOM_NO.get(p.n);
   if (!cur || (!cur.t.includes("教室") && p.t.includes("教室"))) POI_BY_ROOM_NO.set(p.n, p);
