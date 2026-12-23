@@ -115,6 +115,40 @@ export type RouteErrorView = {
   message: string;
 } | null;
 
+export type NavStepView = {
+  index: number;
+  number: number;
+  total: number;
+  type: RouteStepType;
+  icon: string;
+  kindLabel: string;
+  text: string;
+  sub: string;
+  dist: number | null;
+  distText: string;
+  stepsText: string;
+  floor: string;
+  floorName: string;
+  floorTag: string;
+  thumbSvg: string;
+  thumbLabel: string;
+};
+
+export type NavigationUiSlice = {
+  active: boolean;
+  stepIndex: number;
+  total: number;
+  step: NavStepView | null;
+  remainingDistanceText: string;
+  remainingTimeText: string;
+  arrived: boolean;
+  endLabel: string;
+  progressPercent: number;
+  canPrev: boolean;
+  canNext: boolean;
+  isLast: boolean;
+};
+
 export type PlacePick =
   | { kind: "hit"; key: string }
   | { kind: "gate"; name: string }
@@ -153,7 +187,23 @@ export type UiSliceState = {
   compass: CompassUiSlice;
   teachingLift: boolean;
   planner: PlannerUiSlice;
+  navigation: NavigationUiSlice;
 };
+
+const emptyNavigation = (): NavigationUiSlice => ({
+  active: false,
+  stepIndex: 0,
+  total: 0,
+  step: null,
+  remainingDistanceText: "",
+  remainingTimeText: "",
+  arrived: false,
+  endLabel: "",
+  progressPercent: 0,
+  canPrev: false,
+  canNext: false,
+  isLast: false
+});
 
 const emptyPlanner = (): PlannerUiSlice => ({
   ready: false,
@@ -195,7 +245,8 @@ export const uiState = reactive<UiSliceState>({
     supported: false
   },
   teachingLift: false,
-  planner: emptyPlanner()
+  planner: emptyPlanner(),
+  navigation: emptyNavigation()
 });
 
 export type UiBridgeActions = {
@@ -219,6 +270,10 @@ export type UiBridgeActions = {
   setRouteDetailsSnap: (snap: SheetSnap) => void;
   focusRouteStep: (index: number) => void;
   startNavigation: () => void;
+  prevNavStep: () => void;
+  nextNavStep: () => void;
+  completeNav: () => void;
+  exitNav: () => void;
 };
 
 const actions: Partial<UiBridgeActions> = {};
@@ -305,6 +360,42 @@ export function focusRouteStepFromUi(index: number): void {
 
 export function startNavigationFromUi(): void {
   actions.startNavigation?.();
+}
+
+export function prevNavStepFromUi(): void {
+  actions.prevNavStep?.();
+}
+
+export function nextNavStepFromUi(): void {
+  actions.nextNavStep?.();
+}
+
+export function completeNavFromUi(): void {
+  actions.completeNav?.();
+}
+
+export function exitNavFromUi(): void {
+  actions.exitNav?.();
+}
+
+export function syncNavigationUi(next: NavigationUiSlice): void {
+  const nav = uiState.navigation;
+  nav.active = next.active;
+  nav.stepIndex = next.stepIndex;
+  nav.total = next.total;
+  nav.step = next.step;
+  nav.remainingDistanceText = next.remainingDistanceText;
+  nav.remainingTimeText = next.remainingTimeText;
+  nav.arrived = next.arrived;
+  nav.endLabel = next.endLabel;
+  nav.progressPercent = next.progressPercent;
+  nav.canPrev = next.canPrev;
+  nav.canNext = next.canNext;
+  nav.isLast = next.isLast;
+}
+
+export function resetNavigationUi(): void {
+  Object.assign(uiState.navigation, emptyNavigation());
 }
 
 export function syncCompassUi(slice: CompassUiSlice): void {

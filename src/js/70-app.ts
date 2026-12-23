@@ -33,7 +33,14 @@ import {
   updateRailDots
 } from "./50-ui";
 import { closePreview, fitRouteOnFloor, isPhoneLayout, openPreview, previewInsets } from "./mobile-preview";
-import { exitNavigation, fitStepNav, startNavigation } from "./60-navigation";
+import {
+  completeNavigation,
+  exitNavigation,
+  fitStepNav,
+  nextNavigationStep,
+  prevNavigationStep,
+  startNavigation
+} from "./60-navigation";
 import {
   endpointView,
   getQuickGates,
@@ -624,8 +631,13 @@ function registerPlannerBridgeActions(): void {
     },
     startNavigation: () => {
       syncPlannerUi({ routeDetailsOpen: false, routeDetailsSnap: "collapsed" });
-      startNavigation();
-    }
+      const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      startNavigation(opener);
+    },
+    prevNavStep: prevNavigationStep,
+    nextNavStep: nextNavigationStep,
+    completeNav: completeNavigation,
+    exitNav: () => exitNavigation()
   });
 }
 

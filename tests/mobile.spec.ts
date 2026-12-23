@@ -190,24 +190,27 @@ test.describe("手机端：搜索与路线预览", () => {
     await expect(summary).toBeVisible();
 
     await summary.getByRole("button", { name: "开始导航" }).click();
-    await expect(page.locator("#navLayer")).toBeVisible();
-    await expect(page.locator("#navStepNo")).toHaveText("1");
-    await expect(page.locator("#navThumbMap svg")).toHaveCount(1);
-    await expect(page.locator(".nav-dock")).toBeVisible();
-    await expect(page.locator("#navPrev")).toBeVisible();
-    await expect(page.locator("#navNext")).toBeVisible();
+    const nav = page.getByRole("banner", { name: "当前导航指令" });
+    const segment = page.getByRole("contentinfo", { name: "当前路段控制" });
+    await expect(nav).toBeVisible();
+    await expect(segment).toBeVisible();
+    await expect(nav.locator(".nav-step-count")).toHaveText(/^1\/\d+$/);
+    await expect(segment.getByRole("img", { name: /当前路段缩略图/ }).locator(".route-thumb-svg svg")).toHaveCount(1);
+    await expect(segment.getByRole("button", { name: "上一步" })).toBeVisible();
+    await expect(segment.getByRole("button", { name: "下一步" })).toBeVisible();
+    await expect(segment.getByRole("button", { name: "完成导航" })).toBeVisible();
 
-    await page.locator("#navLayer").getByRole("button", { name: "打开设置" }).click();
+    await nav.getByRole("button", { name: "打开设置" }).click();
     const dialog = page.getByRole("dialog", { name: "设置" });
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "关闭设置" }).click();
     await expect(dialog).toBeHidden();
-    await expect(page.locator("#navLayer")).toBeVisible();
+    await expect(nav).toBeVisible();
 
-    await page.locator("#navNext").click();
-    await expect(page.locator("#navStepNo")).toHaveText("2");
-    await page.locator("#navExit").click();
-    await expect(page.locator("#navLayer")).toBeHidden();
+    await segment.getByRole("button", { name: "下一步" }).click();
+    await expect(nav.locator(".nav-step-count")).toHaveText(/^2\/\d+$/);
+    await nav.getByRole("button", { name: "退出导航" }).click();
+    await expect(nav).toHaveCount(0);
     await expect(summary).toBeVisible();
     await expect(page.locator("#mPreview")).toHaveCount(0);
     await expect(page.getByRole("dialog", { name: "路线详情" })).toHaveCount(0);

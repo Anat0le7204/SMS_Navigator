@@ -4,6 +4,7 @@ import { updateLabelRotation, updateLabelStyle } from "./10-floorplan";
 import { compassRotationDeg, compassSupported } from "./15-compass";
 import { updateMarkersScale } from "./40-route-render";
 import { previewInsets } from "./mobile-preview";
+import { navInsets } from "./nav-geometry";
 import { handlePick, screenToMap } from "./70-app";
 import type { Bounds, Insets } from "./types";
 
@@ -51,15 +52,11 @@ function defaultInsets(w: number): Insets {
 
 export function fitBounds(b: Bounds, padding = 54, maxScale = 8, insets: Insets | null = null): void {
   const { w, h } = containerSize();
-  const mobile = w < 980;
   let L: number, R: number, T: number, B: number;
   if (insets) {
     ({ L, R, T, B } = insets);
   } else if (state.nav.active) {
-    L = 30;
-    R = 30;
-    T = mobile ? 140 : 150;
-    B = mobile ? 255 : 245;
+    ({ L, R, T, B } = navInsets());
   } else if (state.preview.open) {
     ({ L, R, T, B } = previewInsets());
   } else {

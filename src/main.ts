@@ -5,9 +5,8 @@ import "./styles/ui.css";
 import "./styles/base.css";
 import "./styles/planner.css";
 import "./styles/map.css";
-import "./styles/navigation.css";
+import "./styles/nav.css";
 import "./styles/route-preview.css";
-import "./styles/controls.css";
 import { createApp } from "vue";
 import App from "./App.vue";
 

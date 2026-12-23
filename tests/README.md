@@ -51,6 +51,7 @@ BASE_URL=http://127.0.0.1:4180/ npm run test:e2e
 | `SETTINGS_SCREENSHOT_DIR` | `artifacts/settings-baseline` | Settings 表面视觉基线截图输出目录 |
 | `PLANNER_SEARCH_SCREENSHOT_DIR` | `artifacts/planner-search` | Planner / Search 新表面视觉基线截图输出目录（仅录制基线，不做像素 diff） |
 | `MOBILE_PREVIEW_SCREENSHOT_DIR` | `artifacts/mobile-preview` | 手机端路线摘要、路线详情抽屉、步骤聚焦与微信安全区截图基线目录 |
+| `NAVIGATION_SCREENSHOT_DIR` | `artifacts/navigation` | Navigation 新表面（桌面 / 手机 / 矮屏 / 指南针旋转）截图基线目录 |
 
 ## 测试文件
 
@@ -62,6 +63,7 @@ BASE_URL=http://127.0.0.1:4180/ npm run test:e2e
 | `planner-search.spec.ts` | DesktopPlanner / SearchPanel 新表面：桌面内联建议与快捷推荐、手机首页布局（无顶部搜索栏、楼层与设置同排）、搜索抽屉折叠规则、上方建议浮层、选完一端恢复展开、Esc 焦点恢复、常用地点/交换、地图点选与错误态，以及 `artifacts/planner-search/` 截图基线 |
 | `settings.spec.ts` | Settings 桌面 Reka Dialog / 手机共享底部抽屉：内容、无 PDR 文案、开关状态映射、焦点陷阱与恢复、Esc、遮罩、展开/折叠、Pointer Events 拖拽与视觉截图 |
 | `compass.spec.ts` | `?compass=sim/denied/unsupported/prompt/check` 指南针状态、导航旋转与文字正立、`szzx.compass` 偏好读写 |
+| `navigation.spec.ts` | Navigation 新表面（桌面 / 手机 / 375×667 矮屏）：指令条、真实路段缩略图、剩余距离/时间、进度条、上一步/下一步/完成、方向键与 Esc、`?nav=1`、退出回摘要、设置入口与 Esc、指南针模拟旋转文字正立、无 PDR 控件，以及 `artifacts/navigation/` 截图基线 |
 | `reference-screenshots.spec.ts` | 录制桌面/手机参考截图到 `artifacts/`（无像素断言） |
 | `unit/data-schema.test.ts` | 当前地图/房间数据通过 Zod schema、非法示例被拒绝 |
 | `support/fixtures.ts` | 自动收集并断言页面无 `console.error` / 未捕获异常 |

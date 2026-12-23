@@ -40,7 +40,7 @@ test.describe("指南针模拟与调试状态", () => {
     expect(await page.locator("#world").getAttribute("transform")).not.toContain("rotate");
 
     await page.getByRole("region", { name: "路线摘要" }).getByRole("button", { name: "开始导航" }).click();
-    await expect(page.locator("#navLayer")).toBeVisible();
+    await expect(page.getByRole("banner", { name: "当前导航指令" })).toBeVisible();
     await expect
       .poll(async () => worldRotation(await page.locator("#world").getAttribute("transform")), { timeout: 5_000 })
       .toBeCloseTo(-90, 0);

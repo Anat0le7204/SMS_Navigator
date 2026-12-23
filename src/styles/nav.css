@@ -1,0 +1,464 @@
+/* ================= 导航模式（Vue 表面） =================
+   全屏地图之上的顶部指令条 + 底部当前路段卡；地图 SVG 仍由命令式模块渲染。 */
+
+.app-shell.is-navigating .desktop-planner,
+.app-shell.is-navigating .mobile-top-bar,
+.app-shell.is-navigating .bottom-dock,
+.app-shell.is-navigating .rail,
+.app-shell.is-navigating .legend,
+.app-shell.is-navigating .map-controls {
+  display: none;
+}
+
+.app-shell.is-navigating .toast {
+  bottom: calc(var(--safe-bottom) + 230px);
+}
+
+.btn-route {
+  background: var(--color-route);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.22);
+}
+
+.btn-route:hover:not(:disabled) {
+  background: var(--color-route-strong);
+}
+
+.nav-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+
+/* 顶部指令条 */
+.nav-top-stack {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: calc(var(--safe-top) + 10px) 12px 0;
+  pointer-events: none;
+}
+
+.nav-top-stack > * {
+  width: 100%;
+  max-width: 560px;
+  pointer-events: auto;
+}
+
+.nav-instruction-bar {
+  overflow: hidden;
+  padding: 12px 12px 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: var(--shadow-float);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  outline: none;
+}
+
+.nav-instruction-bar:focus-visible {
+  outline: none;
+}
+
+.nav-instruction-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 11px;
+}
+
+.nav-step-count {
+  flex: none;
+  min-width: 46px;
+  height: 42px;
+  padding-top: 7px;
+  border-radius: 14px;
+  background: var(--color-brand-50);
+  color: var(--color-brand-800);
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 1px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.nav-step-total {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-brand-600);
+}
+
+.nav-direction-icon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background: var(--color-route);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.24);
+}
+
+.nav-direction-icon.dir-vertical {
+  background: var(--color-brand-700);
+  box-shadow: 0 6px 14px rgba(15, 118, 110, 0.24);
+}
+
+.nav-direction-icon.dir-entry {
+  background: var(--color-brand-600);
+  box-shadow: 0 6px 14px rgba(15, 118, 110, 0.22);
+}
+
+.nav-direction-icon.dir-end {
+  background: var(--color-start);
+  box-shadow: 0 6px 14px rgba(16, 185, 129, 0.24);
+}
+
+.nav-instruction-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.nav-instruction-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.nav-instruction-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.nav-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nav-tag--distance {
+  background: var(--color-route-soft);
+  color: var(--color-route-strong);
+}
+
+.nav-tag--floor {
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
+}
+
+.nav-tag--steps,
+.nav-tag--kind,
+.nav-tag--sub {
+  background: var(--color-surface-muted);
+  color: var(--color-ink-muted);
+}
+
+.nav-top-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+}
+
+.nav-icon-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-surface-soft);
+  color: var(--color-ink-muted);
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+
+.nav-icon-btn:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-ink);
+}
+
+.nav-instruction-progress {
+  height: 4px;
+  margin: 0 -12px 0 -14px;
+  background: var(--color-surface-muted);
+}
+
+.nav-instruction-progress-fill {
+  height: 100%;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, var(--color-brand-600), var(--color-route));
+  transition: width 0.25s ease;
+}
+
+/* 底部当前路段卡 */
+.nav-segment-card {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-bottom) + 12px);
+  z-index: 1;
+  width: calc(100% - 24px);
+  max-width: 560px;
+  transform: translateX(-50%);
+  padding: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: var(--shadow-float);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  pointer-events: auto;
+}
+
+.nav-segment-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 11px;
+}
+
+.route-thumb {
+  position: relative;
+  flex: none;
+  width: 98px;
+  height: 76px;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: var(--color-surface-soft);
+}
+
+.route-thumb-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.route-thumb-svg svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.route-thumb-badge {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 24px;
+  height: 24px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--color-route-strong);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(13, 48, 42, 0.15);
+}
+
+.nav-segment-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.nav-segment-eyebrow {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--color-ink-muted);
+}
+
+.nav-segment-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--color-ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.nav-remaining {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--color-ink-soft);
+}
+
+.nav-remaining strong {
+  font-weight: 750;
+  color: var(--color-ink);
+}
+
+.nav-progress {
+  height: 6px;
+  margin-top: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-surface-muted);
+}
+
+.nav-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-route), var(--color-brand-600));
+  transition: width 0.25s ease;
+}
+
+.nav-segment-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.nav-action-btn {
+  flex: 1;
+  height: 43px;
+  padding: 0 8px;
+  border-radius: 14px;
+  font-size: 13px;
+}
+
+.nav-action-next {
+  flex: 1.15;
+}
+
+.nav-action-finish {
+  flex: 0.9;
+}
+
+/* 桌面：顶部指令条限宽居中，底部路段卡保持移动优先宽度居中 */
+@media (min-width: 981px) {
+  .nav-top-stack > * {
+    max-width: 720px;
+  }
+
+  .app-shell.is-navigating .toast {
+    bottom: 210px;
+  }
+}
+
+/* 矮屏手机（如 375 × 667）紧凑布局 */
+@media (max-height: 720px) {
+  .nav-top-stack {
+    padding-top: calc(var(--safe-top) + 7px);
+  }
+
+  .nav-instruction-bar {
+    padding: 10px 10px 0 12px;
+    border-radius: 20px;
+  }
+
+  .nav-instruction-main {
+    gap: 8px;
+    padding-bottom: 8px;
+  }
+
+  .nav-direction-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+  }
+
+  .nav-step-count {
+    min-width: 42px;
+    height: 38px;
+    padding-top: 6px;
+    font-size: 15px;
+  }
+
+  .nav-instruction-title {
+    font-size: 14px;
+  }
+
+  .nav-icon-btn {
+    width: 30px;
+    height: 30px;
+  }
+
+  .nav-segment-card {
+    bottom: calc(var(--safe-bottom) + 8px);
+    padding: 11px;
+    border-radius: 22px;
+  }
+
+  .nav-segment-main {
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .route-thumb {
+    width: 86px;
+    height: 68px;
+    border-radius: 14px;
+  }
+
+  .nav-segment-title {
+    font-size: 12.5px;
+  }
+
+  .nav-action-btn {
+    height: 40px;
+  }
+}
+
+@media (max-width: 360px) {
+  .nav-instruction-bar {
+    padding-left: 10px;
+  }
+
+  .nav-top-actions {
+    gap: 4px;
+  }
+
+  .nav-icon-btn {
+    width: 28px;
+    height: 28px;
+  }
+
+  .nav-action-btn {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-instruction-progress-fill,
+  .nav-progress-fill,
+  .nav-icon-btn {
+    transition: none !important;
+  }
+}

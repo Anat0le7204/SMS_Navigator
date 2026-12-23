@@ -261,52 +261,71 @@ test.describe("桌面端：楼层、取景与导航", () => {
     const summary = page.getByRole("region", { name: "路线摘要" });
     await summary.getByRole("button", { name: "开始导航" }).click();
 
-    await expect(page.locator("#navLayer")).toBeVisible();
-    await expect(page.locator("#navStepNo")).toHaveText("1");
-    const total = Number(await page.locator("#navStepTotal").innerText());
+    const nav = page.getByRole("banner", { name: "当前导航指令" });
+    const segment = page.getByRole("contentinfo", { name: "当前路段控制" });
+    await expect(nav).toBeVisible();
+    await expect(segment).toBeVisible();
+    const count = nav.locator(".nav-step-count");
+    await expect(count).toHaveText(/^1\/\d+$/);
+    const total = Number((await count.innerText()).split("/")[1]);
     expect(total).toBeGreaterThan(1);
-    expect((await page.locator("#navText").innerText()).length).toBeGreaterThan(0);
-    expect((await page.locator("#navMeta").innerText()).length).toBeGreaterThan(0);
-    await expect(page.locator("#navPrev")).toBeDisabled();
-    await expect(page.locator("#navNext")).toHaveText("下一步");
-    await expect(page.locator("#navThumbMap svg")).toHaveCount(1);
+    await expect(nav.getByRole("heading", { level: 2 })).not.toHaveText(/^\s*$/);
+    const headerText = await nav.innerText();
+    expect(headerText).toMatch(/米|公里|换层|出入|已到达/);
+    expect(headerText).toMatch(/直行|左转|右转|稍向|步行|楼梯|电梯|出入|到达/);
+    const prev = segment.getByRole("button", { name: "上一步" });
+    const next = segment.getByRole("button", { name: "下一步" });
+    const finish = segment.getByRole("button", { name: "完成导航" });
+    await expect(prev).toBeDisabled();
+    await expect(next).toBeEnabled();
+    await expect(finish).toBeEnabled();
+    await expect(segment.getByRole("img", { name: /当前路段缩略图/ }).locator(".route-thumb-svg svg")).toHaveCount(1);
+    const progress = segment.getByRole("progressbar", { name: /导航进度/ });
+    await expect(progress).toHaveAttribute("aria-valuenow", "1");
+    await expect(progress).toHaveAttribute("aria-valuemax", String(total));
+    await expect(segment).toContainText(/剩余\s+\d+\s*(米|公里)|剩余\s+\d+\.\d+\s*公里/);
+    await expect(segment).toContainText(/约\s+\d+\s*分钟/);
+    await expect(nav.getByRole("button", { name: "打开设置" })).toBeVisible();
 
-    const firstMeta = await page.locator("#navMeta").innerText();
-    const firstRemain = await page.locator("#navRemain").innerText();
-    await page.locator("#navNext").click();
-    await expect(page.locator("#navStepNo")).toHaveText("2");
-    await expect(page.locator("#navPrev")).toBeEnabled();
+    const firstHeader = await nav.innerText();
+    const firstRemain = await segment.innerText();
+    await next.click();
+    await expect(count).toHaveText(/^2\/\d+$/);
+    await expect(prev).toBeEnabled();
     await expect
-      .poll(async () => `${await page.locator("#navMeta").innerText()}|${await page.locator("#navRemain").innerText()}`)
-      .not.toBe(`${firstMeta}|${firstRemain}`);
+      .poll(async () => `${await nav.innerText()}|${await segment.innerText()}`)
+      .not.toBe(`${firstHeader}|${firstRemain}`);
 
-    await page.locator("#navPrev").click();
-    await expect(page.locator("#navStepNo")).toHaveText("1");
+    await prev.click();
+    await expect(count).toHaveText(/^1\/\d+$/);
     await page.keyboard.press("ArrowRight");
-    await expect(page.locator("#navStepNo")).toHaveText("2");
+    await expect(count).toHaveText(/^2\/\d+$/);
     await page.keyboard.press("ArrowLeft");
-    await expect(page.locator("#navStepNo")).toHaveText("1");
+    await expect(count).toHaveText(/^1\/\d+$/);
 
-    for (let i = 1; i < total; i++) await page.locator("#navNext").click();
-    await expect(page.locator("#navStepNo")).toHaveText(String(total));
-    await expect(page.locator("#navNext")).toHaveText("完成");
-    await expect(page.locator("#navRemain")).toContainText("已到达");
-    await expect(page.locator("#navRemain")).toContainText("D202");
-    await expect(page.locator("#navHint")).toHaveText("点击“完成”结束导航");
-    await page.locator("#navNext").click();
-    await expect(page.locator("#navLayer")).toBeHidden();
+    for (let i = 1; i < total; i++) await next.click();
+    await expect(count).toHaveText(`${total}/${total}`);
+    await expect(next).toBeDisabled();
+    await expect(progress).toHaveAttribute("aria-valuenow", String(total));
+    await expect(segment).toContainText("已到达");
+    await expect(segment).toContainText("D202");
+    await finish.click();
+    await expect(nav).toHaveCount(0);
+    await expect(segment).toHaveCount(0);
     await expect(summary).toBeVisible();
 
     await page.goto(`/?start=南门&end=D202&nav=1&${NO_PROMPT}`);
-    await expect(page.locator("#navLayer")).toBeVisible();
-    await expect(page.locator("#navStepNo")).toHaveText("1");
-    await page.locator("#navExit").click();
-    await expect(page.locator("#navLayer")).toBeHidden();
+    await expect(nav).toBeVisible();
+    await expect(nav.locator(".nav-step-count")).toHaveText(/^1\/\d+$/);
+    await nav.getByRole("button", { name: "退出导航" }).click();
+    await expect(nav).toHaveCount(0);
+    await expect(summary).toBeVisible();
 
     await page.goto(`/?start=南门&end=D202&nav=1&${NO_PROMPT}`);
-    await expect(page.locator("#navLayer")).toBeVisible();
+    await expect(nav).toBeVisible();
     await page.keyboard.press("Escape");
-    await expect(page.locator("#navLayer")).toBeHidden();
+    await expect(nav).toHaveCount(0);
+    await expect(summary).toBeVisible();
   });
 });
 

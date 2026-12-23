@@ -133,23 +133,23 @@ test.describe("手机端：设置抽屉表面", () => {
 
   test("导航中打开设置后 Esc 只关闭设置，不退出导航，并恢复焦点", async ({ page }) => {
     await page.goto("/?start=南门&end=D202&nav=1&compass=unsupported");
-    const navLayer = page.locator("#navLayer");
-    await expect(navLayer).toBeVisible();
-    const trigger = navLayer.getByRole("button", { name: "打开设置" });
+    const nav = page.getByRole("banner", { name: "当前导航指令" });
+    await expect(nav).toBeVisible();
+    const trigger = nav.getByRole("button", { name: "打开设置" });
     await trigger.click();
 
     const dialog = page.getByRole("dialog", { name: "设置" });
     await expect(dialog).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    await expect(navLayer).toBeVisible();
+    await expect(nav).toBeVisible();
     await expect(trigger).toBeFocused();
 
     await trigger.click();
     await expect(dialog).toBeVisible();
     await dialog.getByRole("button", { name: "关闭设置" }).click();
     await expect(dialog).toBeHidden();
-    await expect(navLayer).toBeVisible();
+    await expect(nav).toBeVisible();
     await expect(trigger).toBeFocused();
   });
 });

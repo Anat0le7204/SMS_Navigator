@@ -22,9 +22,10 @@ test("录制桌面与手机参考截图（无像素断言）", async ({ page }) 
   await expect(settingsDialog).toBeHidden();
 
   await page.getByRole("region", { name: "路线摘要" }).getByRole("button", { name: "开始导航" }).click();
-  await expect(page.locator("#navLayer")).toBeVisible();
+  const nav = page.getByRole("banner", { name: "当前导航指令" });
+  await expect(nav).toBeVisible();
   await page.screenshot({ path: resolve(screenshotDir, "desktop-navigation.png"), animations: "disabled" });
-  await page.locator("#navExit").click();
+  await nav.getByRole("button", { name: "退出导航" }).click();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?demo=0&compass=unsupported");
@@ -55,6 +56,6 @@ test("录制桌面与手机参考截图（无像素断言）", async ({ page }) 
   await details.getByRole("button", { name: "关闭路线详情" }).click();
   await expect(details).toHaveCount(0);
   await mobileSummary.getByRole("button", { name: "开始导航" }).click();
-  await expect(page.locator("#navLayer")).toBeVisible();
+  await expect(page.getByRole("banner", { name: "当前导航指令" })).toBeVisible();
   await page.screenshot({ path: resolve(screenshotDir, "mobile-navigation.png"), animations: "disabled" });
 });

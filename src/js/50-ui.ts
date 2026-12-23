@@ -4,7 +4,7 @@ import { renderFloor } from "./10-floorplan";
 import { fitBounds, fitFloor } from "./20-view";
 import { renderActiveStep, renderRoute } from "./40-route-render";
 import { fitRouteOnFloor, fitStepPreview, previewInsets } from "./mobile-preview";
-import { fitStepNav, renderNav } from "./60-navigation";
+import { fitStepNav } from "./60-navigation";
 import { syncSelectedStepUi } from "../ui/bridge";
 import type { Bounds, MapFloor, Route } from "./types";
 
@@ -126,7 +126,6 @@ export function focusStep(i: number, opts?: { nav?: boolean }): void {
     renderActiveStep();
   }
   if (navMode || previewMode) renderActiveStep();
-  if (navMode) renderNav();
   updateRailDots();
 }
 

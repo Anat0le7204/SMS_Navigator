@@ -148,10 +148,11 @@ test.describe("手机端：路线摘要与路线详情抽屉（MobilePreview）"
 
   test("?nav=1 直接导航与 Esc 退出返回新摘要", async ({ page }) => {
     await page.goto(`/?start=南门&end=D202&nav=1&${NO_PROMPT}`);
-    await expect(page.locator("#navLayer")).toBeVisible();
-    await expect(page.locator("#navStepNo")).toHaveText("1");
+    const nav = page.getByRole("banner", { name: "当前导航指令" });
+    await expect(nav).toBeVisible();
+    await expect(nav.locator(".nav-step-count")).toHaveText(/^1\/\d+$/);
     await page.keyboard.press("Escape");
-    await expect(page.locator("#navLayer")).toBeHidden();
+    await expect(nav).toHaveCount(0);
     await expect(page.getByRole("region", { name: "路线预览摘要" })).toBeVisible();
     await expect(page.getByRole("button", { name: "编辑路线起点和终点" })).toBeVisible();
     await expect(page.locator("#mPreview")).toHaveCount(0);
