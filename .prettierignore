@@ -1,0 +1,16 @@
+node_modules/
+dist/
+artifacts/
+playwright-report/
+test-results/
+coverage/
+data/
+docs/
+tools/
+src/styles/
+src/assets/
+package-lock.json
+index.html
+*.md
+.scratch/
+.opencode/

@@ -130,9 +130,11 @@ test.describe("指南针模拟与调试状态", () => {
       } catch {
         // 忽略存储不可用
       }
-      const doe = window.DeviceOrientationEvent as (typeof DeviceOrientationEvent & {
-        requestPermission?: unknown;
-      }) | undefined;
+      const doe = window.DeviceOrientationEvent as
+        | (typeof DeviceOrientationEvent & {
+            requestPermission?: unknown;
+          })
+        | undefined;
       if (doe) {
         try {
           Object.defineProperty(doe, "requestPermission", { value: undefined, configurable: true });

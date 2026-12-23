@@ -2,12 +2,12 @@
 
 # 深圳中学室内导航 · SMS Navigator
 
-**单文件、纯离线的校园室内导航应用** —— 搜索教室或班级，按楼层给出分步步行指引，手机上支持路线预览与指南针朝向旋转。
+**纯静态、可离线部署的校园室内导航应用** —— 搜索教室或班级，按楼层给出分步步行指引，手机上支持路线预览与指南针朝向旋转。
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-在线体验-2ea44f?logo=githubpages)](https://anat0le7204.github.io/SMS_Navigator/)
-[![Single File](https://img.shields.io/badge/单文件-离线可用-success.svg)](#快速开始)
-[![Zero Dependency](https://img.shields.io/badge/依赖-零依赖-important.svg)](#为什么是单文件)
+[![Static Build](https://img.shields.io/badge/构建-纯静态%20dist-success.svg)](#开发与构建)
+[![Vite + TypeScript](https://img.shields.io/badge/Vite%208-TypeScript%205.9-646CFF.svg)](#开发与构建)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
 [在线体验](https://anat0le7204.github.io/SMS_Navigator/) · [快速开始](#快速开始) · [使用说明](#使用说明) · [开发](#开发与构建) · [文档](#文档) · [反馈问题](https://github.com/Anat0le7204/SMS_Navigator/issues) · [变更记录](docs/CHANGELOG.md)
@@ -47,7 +47,7 @@
 - 📱 **移动端路线预览** —— 手机首页上半屏为地图、下半屏为起终点与「查看路线 / 开始导航」；点「查看路线」进入全屏地图 + 可折叠路线卡，支持单指拖拽、双指缩放与横屏布局。
 - 🧭 **指南针朝向旋转** —— 默认授权陀螺仪；Android / 桌面检测到传感器后自动开启，iOS 在首次轻触 / 点击页面时自动请求权限。导航模式下地图随设备朝向旋转，文字与标记保持正立。
 - ⚙️ **设置与反馈** —— 地图右上角提供设置与反馈入口；设置弹窗集中放置校徽、陀螺仪、教学楼电梯、距离说明和项目仓库，反馈按钮直达问卷。
-- 📴 **离线单文件** —— 数据、样式、脚本、校徽全部内联，约 1.65 MB，零网络请求，拷贝即用。
+- 📴 **纯静态多文件构建** —— 由 Vite 8 构建到 `dist/`（相对路径资源），无 CDN、无外部字体、无运行时外部网络请求；可将 `dist/` 部署到任意静态服务器或 GitHub Pages 子路径。
 - 🏫 **学生友好的楼层策略** —— 默认不使用教学楼电梯（学生走楼梯），可切换「使用教学楼电梯」（教职工 / 访客）；宿舍、行政楼、文体楼等其他楼栋电梯不受该开关限制。
 
 ## 快速开始
@@ -58,18 +58,24 @@
 
 **https://anat0le7204.github.io/SMS_Navigator/**
 
-### 方式二：直接打开单文件
+### 方式二：本地开发与构建
+
+需要 Node 24 LTS（见 `.nvmrc`）与 npm：
 
 ```bash
 git clone https://github.com/Anat0le7204/SMS_Navigator.git
-# 双击根目录的 index.html 即可使用
+cd SMS_Navigator
+npm install
+npm run dev       # 本地开发：http://127.0.0.1:5173/
+npm run build     # 构建纯静态产物到 dist/（含类型检查与数据校验）
+npm run preview   # 预览 dist/：http://127.0.0.1:4181/
 ```
 
-`index.html` 是构建产物，内联了全部资源，**不依赖网络与本地服务器**。也可以把它拷到 U 盘或手机，用任意浏览器打开。
+不再产出单文件 `index.html`，也不支持双击 `file://` 直接打开；请通过 `npm run dev` / `npm run preview` 或任意 HTTP 静态服务器访问。完整开发、校验与测试命令见 [docs/BUILD.md](docs/BUILD.md)。
 
-### 方式三：部署到自己的 GitHub Pages
+### 方式三：部署到自己的 GitHub Pages / 静态站点
 
-仓库根目录的 `index.html` 即站点入口。在仓库 **Settings → Pages** 中选择 `Deploy from a branch` → 分支 `main` → 目录 `/ (root)`，无需构建步骤。
+运行 `npm run build` 后，把 `dist/` 目录作为静态站点发布（例如 GitHub Pages / 任意静态服务器）；构建使用相对 `base: "./"`，部署在仓库子路径下也可直接工作。仓库根目录的 `index.html` 是 Vite 源码入口，不再是内联单文件产物。
 
 ## 使用说明
 
@@ -102,34 +108,34 @@ git clone https://github.com/Anat0le7204/SMS_Navigator.git
 
 | 项目 | 说明 |
 |---|---|
-| 浏览器 | Chrome / Edge / Safari / Firefox 等现代浏览器 |
-| 运行方式 | 纯静态，离线可用（`file://` 或任意静态服务器） |
+| 浏览器 | 现代浏览器（目标下限 iOS 16.4+ / Safari 16.4+，以及同期 Chrome / Edge / Firefox） |
+| 运行方式 | 纯静态多文件 `dist/`，通过 HTTP(S) 静态服务器访问（不再支持单文件 `file://` 双击） |
 | 移动端 | 支持触摸拖拽、双指缩放；窄屏为全屏地图 + 可折叠路线卡，横屏楼层栏改为左侧竖排 |
-| 指南针 | 需要 HTTPS 或 localhost + 设备方向传感器；`file://` 会先尝试探测，但部分移动浏览器不提供方向数据。默认授权，iOS 在首次轻触 / 点击页面时自动请求权限，也可在设置中手动开关或重试 |
-| 依赖 | 无（零 npm 包、零构建工具链，构建脚本仅用 Python 标准库） |
+| 指南针 | 需要 HTTPS 或 localhost + 设备方向传感器；iOS 在首次轻触时自动请求权限，也可在设置中手动开关或重试 |
+| 构建环境 | Node 24 LTS + npm（提交 `package-lock.json`）；Vite 8.4 + strict TypeScript 5.9；数据由 Zod 4 在构建/测试期校验，Zod 不进入运行时产物 |
 
 ## 开发与构建
 
-源码是多文件的（`src/`），通过本地 HTTP 服务预览：
+源码位于 `src/`，使用 Vite 8 + strict TypeScript ES modules；根目录 `index.html` 是 Vite 入口，`src/main.ts` 显式导入样式并启动各模块。旧的顺序脚本与单文件内联构建脚本已移除。
 
 ```bash
-# 项目根目录
-python -m http.server 8000
-# 打开 http://localhost:8000/src/
+source "$HOME/.nvm/nvm.sh" && nvm use 24
+npm install
+
+npm run dev          # 开发服务：http://127.0.0.1:5173/
+npm run build        # vue-tsc + vite build + 构建产物检查，输出 dist/
+npm run preview      # 预览 dist/：http://127.0.0.1:4181/
+
+npm run validate:data # 用 Zod 4 schema 校验 data/map-data.json 与 data/room.json
+npm run typecheck     # vue-tsc --noEmit
+npm run lint          # ESLint 10 + typescript-eslint + eslint-plugin-vue
+npm run format:check  # Prettier 3.10
+npm run test:unit     # Vitest 5：数据 schema 校验测试
+npm run test:e2e      # Playwright 1.66.1：构建产物端到端行为测试
+npm run check:dist    # 检查 dist/ 相对路径、无外链资源、无运行时网络请求、无 Zod
 ```
 
-修改 `src/` 后刷新即可。重新打包单文件：
-
-```bash
-python scripts/build.py     # 输出根目录 index.html
-```
-
-数据与目录相关：
-
-```bash
-python scripts/build_data.py   # 从 onemap.top 重新抽取地图数据
-python scripts/check_rooms.py  # 校验 data/room.json（字段/分类/可定位性）
-```
+数据编辑相关：地图与房间数据保持独立可编辑文件 `data/map-data.json`、`data/room.json`，直接通过 JSON import 进入源码；修改后运行 `npm run validate:data`（或在 `npm run build` / `npm run test:unit` 中自动校验）。数据非法时构建与测试会失败。历史 Python 数据报告脚本 `scripts/check_rooms.py` 仍可选用于查看无法定位的房间，构建流程不依赖 Python。
 
 开发调试参数（追加到 URL）：`?demo=0`（关闭示例路线）、`?start=南门&end=D202`（预填起终点）、`?f=L2&z=1.2&cx=4000&cy=4000`（指定初始楼层/缩放/中心）、`?compass=sim&heading=90`（模拟朝向）、`?compass=check`（指南针来源换算/屏幕角/环绕自动检查）、`?nav=1`（直接进入导航）、`?perf=1`（旋转性能探针）。详见 [docs/BUILD.md](docs/BUILD.md)。
 
@@ -137,19 +143,24 @@ python scripts/check_rooms.py  # 校验 data/room.json（字段/分类/可定位
 
 ```
 .
-├─ index.html                 # 构建产物：单文件离线应用（可直接双击）
-├─ src/                       # 多文件源码（开发时使用）
-│  ├─ index.html              # 开发入口，按顺序引用样式与脚本
+├─ index.html                 # Vite 入口（旧 UI 标记，引用 src/main.ts）
+├─ src/
+│  ├─ main.ts                 # 显式导入样式、启动应用
+│  ├─ js/                     # strict TypeScript ES modules（00-data.ts … 70-app.ts + types.ts）
+│  ├─ schemas/                # Zod 4 数据 schema（map-data.ts / room.ts）与构建校验
 │  ├─ styles/                 # base / panel / map / navigation / mobile-preview / settings
-│  ├─ js/                     # 00-data / 05-rooms / 10-floorplan … 65-settings / 70-app
 │  └─ assets/badge.png        # 深圳中学校徽（透明底）
 ├─ scripts/
-│  ├─ build.py                # 打包脚本：内联 CSS/JS/校徽/数据/房间目录
-│  └─ check_rooms.py          # 房间目录校验
+│  ├─ validate-data.ts        # Node 24 数据校验 CLI（npm run validate:data）
+│  ├─ check-dist.mjs          # dist/ 静态产物与无外链检查
+│  ├─ check_rooms.py          # 可选房间可定位性报告
+│  └─ jsonfmt.py              # 数据 JSON 格式化工具
 ├─ data/
 │  ├─ room.json               # 房间目录：编号 / 名称 / 分类（每学年改动只改这里）
 │  ├─ map-data.json           # 结构化离线地图数据
+├─ tests/                     # Playwright 行为测试 + unit/ Vitest 数据 schema 测试
 ├─ tools/                     # 地图数据可视化编辑器（map-editor.html + 文档）
+├─ dist/                      # npm run build 生成的静态构建产物（gitignore）
 └─ docs/                      # 文档与截图
 ```
 
@@ -160,7 +171,7 @@ python scripts/check_rooms.py  # 校验 data/room.json（字段/分类/可定位
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 架构说明：模块划分、数据流、路径模型、导航状态机 |
 | [docs/DATA.md](docs/DATA.md) | 数据说明：地图来源、楼层编码、路网与跨层推断、房间目录格式 |
 | [docs/COMPASS.md](docs/COMPASS.md) | 指南针与朝向旋转：检测/授权、旋转实现、性能修复与调试 |
-| [docs/BUILD.md](docs/BUILD.md) | 构建与开发：预览、打包、调试参数、新增模块约定 |
+| [docs/BUILD.md](docs/BUILD.md) | 构建与开发：Node 24/Vite 开发、数据校验、构建与测试、调试参数、新增模块约定 |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | 变更记录（语义化版本） |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 贡献指南与文档规范 |
 | [tools/使用手册.md](tools/使用手册.md) | 地图数据编辑器使用手册 |
@@ -171,13 +182,13 @@ python scripts/check_rooms.py  # 校验 data/room.json（字段/分类/可定位
 设备不支持方向传感器，或页面不在 HTTPS / localhost 下（浏览器安全策略）。iPhone / iPad 需在首次轻触 / 点击页面时允许方向权限（页面加载时无法无交互弹出授权框）；若拒绝过，可在设置中点击陀螺仪开关重试。详见 [docs/COMPASS.md](docs/COMPASS.md)。
 
 **Q：每年班级 / 教室变动了怎么办？**  
-只改 `data/room.json`（房间编号 → 名称 → 分类），然后运行 `python scripts/check_rooms.py` 校验、`python scripts/build.py` 重新打包。业务代码无需改动。
+只改 `data/room.json`（房间编号 → 名称 → 分类），然后运行 `npm run validate:data` 校验、`npm run build` 重新构建 `dist/`。业务代码无需改动。
 
 **Q：某房间搜得到但无法规划路线？**  
 该房间在 `room.json` 有登记、但官方地图数据里没有对应标注点，界面会提示「暂无地图位置」。属于已知数据缺口（详见 [docs/DATA.md](docs/DATA.md) 第 7 节）。
 
-**Q：为什么不拆成网站而是单文件？**  
-校内使用场景大量是离线拷贝、双击打开。单文件避免了静态服务器、跨域、资源路径等问题，且构建只做“内联”不改运行时行为。见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) 第 8 节。
+**Q：为什么改成多文件静态构建而不是单文件？**  
+现在使用 Vite 8 + strict TypeScript + ES modules，显式 import/export 划分模块边界，并用 Zod 4 在构建/测试期校验可编辑的 JSON 数据；`npm run build` 输出相对路径的纯静态多文件 `dist/`，无 CDN、无外部字体、无运行时网络请求，可部署到任意静态服务器或 GitHub Pages 子路径。单文件内联与 `file://` 双击方式已按构建迁移方案移除，详见 [docs/BUILD.md](docs/BUILD.md)。
 
 **Q：导航中地图旋转卡顿或闪？**  
 已在 v2.2.1 修复（滤镜离屏表面重建导致）。如仍遇到，可用 `?perf=1` 探针测量并附数据提 [Issue](https://github.com/Anat0le7204/SMS_Navigator/issues)。

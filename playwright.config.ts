@@ -13,10 +13,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: [
-    ["list"],
-    ["html", { outputFolder: "playwright-report", open: "never" }]
-  ],
+  reporter: [["list"], ["html", { outputFolder: "playwright-report", open: "never" }]],
   use: {
     baseURL,
     locale: "zh-CN",
@@ -28,15 +25,10 @@ export default defineConfig({
   webServer: process.env.BASE_URL
     ? undefined
     : {
-        command: "node tests/support/serve-static.mjs",
+        command: `npm run build && vite preview --host 127.0.0.1 --port ${port} --strictPort`,
         url: defaultBaseURL,
         reuseExistingServer: !process.env.CI,
-        timeout: 15_000,
-        env: {
-          PORT: String(port),
-          HOST: "127.0.0.1",
-          SERVE_DIR: process.env.SERVE_DIR || "."
-        }
+        timeout: 180_000
       },
   projects: [
     {
