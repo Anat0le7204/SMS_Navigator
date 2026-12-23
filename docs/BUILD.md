@@ -54,13 +54,14 @@ npm run lint          # ESLint 10 + typescript-eslint + eslint-plugin-vue
 npm run format:check  # Prettier 3.10 检查
 npm run format        # Prettier 自动格式化（src/styles 等有意忽略）
 npm run validate:data # Node 24 执行 scripts/validate-data.ts，校验两个 JSON 文件
+npm run check:docs    # 检查活跃文档 / agent 指令是否引用已移除入口、旧 DOM 或 PDR
 npm run test:unit     # Vitest 5：tests/unit/*.test.ts
 npm run build         # vue-tsc + vite build（含数据校验）+ check:dist
 npm run check:dist    # 单独检查 dist/ 产物（build 已自动执行）
 npm run test:e2e      # Playwright 1.66.1：构建 dist 后运行浏览器行为测试与视觉基线
 ```
 
-`tsconfig.json` 开启 `strict`、`noUnusedLocals`、`noUnusedParameters`、`verbatimModuleSyntax` 等选项；`eslint.config.js` 忽略构建产物与数据目录，但覆盖所有源码、配置、脚本与测试。提交前应至少运行 `typecheck`、`lint`、`format:check`、`validate:data`、`test:unit` 与 `test:e2e`。
+`tsconfig.json` 开启 `strict`、`noUnusedLocals`、`noUnusedParameters`、`verbatimModuleSyntax` 等选项；`eslint.config.js` 忽略构建产物与数据目录，但覆盖所有源码、配置、脚本与测试。提交前应至少运行 `typecheck`、`lint`、`format:check`、`validate:data`、`check:docs`、`test:unit` 与 `test:e2e`。
 
 ## 数据校验
 
@@ -122,7 +123,7 @@ cp -R dist/. /tmp/sms-static/dist/
 - 触发：推送到 `main` 分支，或手动 `workflow_dispatch`；
 - 权限：`contents: read`、`pages: write`、`id-token: write`；
 - 并发：`group: pages`，`cancel-in-progress: false`；
-- `build` job：`actions/setup-node@v4` 使用 Node 24 与 npm cache → `npm ci` → `typecheck` / `lint` / `format:check` / `validate:data` / `test:unit` → `npx playwright install --with-deps chromium` → `npm run test:e2e` → `npm run build` → `actions/configure-pages@v5` → `actions/upload-pages-artifact@v3` 上传 `./dist`；
+- `build` job：`actions/setup-node@v4` 使用 Node 24 与 npm cache → `npm ci` → `typecheck` / `lint` / `format:check` / `validate:data` / `check:docs` / `test:unit` → `npx playwright install --with-deps chromium` → `npm run test:e2e` → `npm run build` → `actions/configure-pages@v5` → `actions/upload-pages-artifact@v3` 上传 `./dist`；
 - `deploy` job：依赖 `build`，`environment.name: github-pages`，使用 `actions/deploy-pages@v4` 发布静态产物。
 
 首次在 GitHub 启用时，需要在仓库 **Settings → Pages** 把 Source 设为 **GitHub Actions**；之后推送 `main` 或手动运行工作流即可更新站点。重构验收阶段只准备该文件，不推送、不激活、不触发运行。

@@ -44,6 +44,9 @@ jobs:
       - name: Validate data
         run: npm run validate:data
 
+      - name: Check docs and agent instructions
+        run: npm run check:docs
+
       - name: Unit tests
         run: npm run test:unit
 
