@@ -15,9 +15,11 @@ test("录制桌面与手机参考截图（无像素断言）", async ({ page }) 
   await page.screenshot({ path: resolve(screenshotDir, "desktop-planning.png"), animations: "disabled" });
 
   await page.locator("#settingsBtn").click();
-  await expect(page.getByRole("dialog", { name: "设置" })).toBeVisible();
+  const settingsDialog = page.getByRole("dialog", { name: "设置" });
+  await expect(settingsDialog).toBeVisible();
   await page.screenshot({ path: resolve(screenshotDir, "desktop-settings.png"), animations: "disabled" });
-  await page.locator("#settingsClose").click();
+  await settingsDialog.getByRole("button", { name: "关闭设置" }).click();
+  await expect(settingsDialog).toBeHidden();
 
   await page.locator("#summary").getByRole("button", { name: "开始导航" }).click();
   await expect(page.locator("#navLayer")).toBeVisible();

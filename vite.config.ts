@@ -1,4 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
+import vue from "@vitejs/plugin-vue";
+import tailwindcss from "@tailwindcss/vite";
 import { validateDataFiles } from "./src/schemas/validate-data.ts";
 
 function dataValidationPlugin(): Plugin {
@@ -15,10 +17,15 @@ function dataValidationPlugin(): Plugin {
 
 export default defineConfig({
   base: "./",
-  plugins: [dataValidationPlugin()],
+  plugins: [dataValidationPlugin(), vue(), tailwindcss()],
   build: {
-    // 单入口静态页面不需要 modulepreload polyfill；关闭后产物中不包含相关 fetch 逻辑
-    modulePreload: { polyfill: false }
+    // 单文件应用壳：把延后启动的旧地图模块内联进主包，避免动态 chunk 请求延迟初始化导致首次交互竞态
+    modulePreload: { polyfill: false },
+    rolldownOptions: {
+      output: {
+        codeSplitting: false
+      }
+    }
   },
   server: {
     host: "127.0.0.1",

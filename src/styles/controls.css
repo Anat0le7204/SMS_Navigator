@@ -1,0 +1,52 @@
+/* ================= 反馈入口 / 导航工具栏 ================= */
+.feedback-btn{text-decoration:none;white-space:nowrap}
+.feedback-btn .btn-label{display:inline}
+.tool-btn{font-weight:500}
+
+/* 手机路线预览：起终点条下方右侧 */
+.m-tools{display:none}
+body.m-previewing .m-tools{
+  display:flex;gap:6px;position:fixed;
+  top:calc(119px + var(--preview-safe-top));
+  right:calc(10px + env(safe-area-inset-right));
+  z-index:36;pointer-events:auto
+}
+body.m-previewing .m-tools .ghost{height:30px;padding:0 9px;background:rgba(255,255,255,.98)}
+body.m-previewing .rail{top:calc(72px + var(--preview-safe-top))}
+@media (max-height:480px){
+  body.m-previewing .m-tools{top:calc(58px + var(--preview-safe-top))}
+  body.m-previewing .rail{top:calc(62px + var(--preview-safe-top))}
+}
+
+/* 导航模式：结束按钮左侧 */
+body.navigating .map-head{display:none}
+.nav-side{display:flex;align-items:flex-start;gap:8px}
+.nav-tools{display:flex;gap:6px}
+.nav-tool{height:34px;min-width:34px;padding:0 10px;border-radius:10px;
+  border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);
+  color:#e6f4f1;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;
+  text-decoration:none;font-size:11.5px;white-space:nowrap;transition:.15s}
+.nav-tool:hover{background:rgba(255,255,255,.18)}
+.nav-tool svg{width:14px;height:14px;flex:0 0 auto}
+.nav-tool[hidden]{display:none}
+
+@media (max-width:980px){
+  .head-actions .feedback-btn .btn-label{display:inline}
+}
+/* 手机首页：楼层选择在顶部，右上角按钮放在其下方并显示文字 */
+@media (max-width:760px), (max-height:520px) and (max-width:1000px){
+  .head-actions .btn-label{display:inline}
+  .map-head{top:56px}
+  .rail{top:10px}
+}
+@media (max-width:760px){
+  .nav-side{gap:6px}
+  .nav-tool{padding:0 8px}
+  .nav-tool.feedback-btn span{font-size:10.5px}
+}
+@media (max-width:360px){
+  .map-head{gap:6px}
+  .head-actions{gap:4px}
+  .head-actions .ghost{padding:0 6px}
+  .head-actions .feedback-btn .btn-label{font-size:10.5px}
+}

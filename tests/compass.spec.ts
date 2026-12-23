@@ -27,11 +27,15 @@ test.describe("指南针模拟与调试状态", () => {
   test("?compass=sim 仅在导航模式旋转地图，文字与标记保持正立", async ({ page }) => {
     await page.goto("/?start=南门&end=D202&compass=sim&heading=90");
 
-    await page.locator("#settingsBtn").click();
-    await expect(page.locator("#compassToggle")).toHaveAttribute("aria-checked", "true");
-    await expect(page.locator("#compassToggle")).toHaveAttribute("aria-disabled", "false");
-    await expect(page.locator("#compassLabel")).toHaveText("已开启，开始导航后地图跟随朝向");
-    await page.locator("#settingsClose").click();
+    const dialog = page.getByRole("dialog", { name: "设置" });
+    await page.getByRole("button", { name: "打开设置" }).click();
+    await expect(dialog).toBeVisible();
+    const compass = dialog.getByRole("switch", { name: "陀螺仪方向" });
+    await expect(compass).toHaveAttribute("aria-checked", "true");
+    await expect(compass).toHaveAttribute("aria-disabled", "false");
+    await expect(dialog.getByText("已开启，开始导航后地图跟随朝向", { exact: true })).toBeVisible();
+    await dialog.getByRole("button", { name: "关闭设置" }).click();
+    await expect(dialog).toBeHidden();
 
     expect(await page.locator("#world").getAttribute("transform")).not.toContain("rotate");
 
@@ -60,11 +64,12 @@ test.describe("指南针模拟与调试状态", () => {
 
   test("?compass=denied 显示权限被拒绝且开关可重试", async ({ page }) => {
     await page.goto("/?compass=denied");
-    await page.locator("#settingsBtn").click();
+    await page.getByRole("button", { name: "打开设置" }).click();
 
-    await expect(page.getByRole("dialog", { name: "设置" })).toBeVisible();
-    await expect(page.locator("#compassLabel")).toHaveText("权限已拒绝，点击重试");
-    const toggle = page.locator("#compassToggle");
+    const dialog = page.getByRole("dialog", { name: "设置" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("权限已拒绝，点击重试", { exact: true })).toBeVisible();
+    const toggle = dialog.getByRole("switch", { name: "陀螺仪方向" });
     await expect(toggle).toHaveAttribute("aria-checked", "false");
     await expect(toggle).toHaveAttribute("aria-disabled", "false");
     await expect(toggle).toHaveAttribute("title", "方向权限已被拒绝，点击重新授权");
@@ -72,10 +77,11 @@ test.describe("指南针模拟与调试状态", () => {
 
   test("?compass=unsupported 显示设备不支持并禁用开关", async ({ page }) => {
     await page.goto("/?compass=unsupported");
-    await page.locator("#settingsBtn").click();
+    await page.getByRole("button", { name: "打开设置" }).click();
 
-    await expect(page.locator("#compassLabel")).toHaveText("当前设备不支持指南针（模拟）");
-    const toggle = page.locator("#compassToggle");
+    const dialog = page.getByRole("dialog", { name: "设置" });
+    await expect(dialog.getByText("当前设备不支持指南针（模拟）", { exact: true })).toBeVisible();
+    const toggle = dialog.getByRole("switch", { name: "陀螺仪方向" });
     await expect(toggle).toHaveAttribute("aria-checked", "false");
     await expect(toggle).toHaveAttribute("aria-disabled", "true");
     await expect(toggle).toHaveAttribute("title", "当前设备不支持指南针（模拟）");
@@ -87,11 +93,12 @@ test.describe("指南针模拟与调试状态", () => {
 
   test("?compass=prompt 显示待授权状态", async ({ page }) => {
     await page.goto("/?compass=prompt");
-    await page.locator("#settingsBtn").click();
+    await page.getByRole("button", { name: "打开设置" }).click();
 
-    await expect(page.getByRole("dialog", { name: "设置" })).toBeVisible();
-    await expect(page.locator("#compassLabel")).toHaveText("需要授权，点击开关");
-    const toggle = page.locator("#compassToggle");
+    const dialog = page.getByRole("dialog", { name: "设置" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText("需要授权，点击开关", { exact: true })).toBeVisible();
+    const toggle = dialog.getByRole("switch", { name: "陀螺仪方向" });
     await expect(toggle).toHaveAttribute("aria-checked", "false");
     await expect(toggle).toHaveAttribute("aria-disabled", "false");
     await expect(toggle).toHaveAttribute("title", "点击授权使用设备指南针");
@@ -153,20 +160,22 @@ test.describe("指南针模拟与调试状态", () => {
 
     await page.goto("/?demo=0");
     await sendHeading();
-    await page.locator("#settingsBtn").click();
-    await expect(page.locator("#compassLabel")).toHaveText("已关闭");
-    await expect(page.locator("#compassToggle")).toHaveAttribute("aria-checked", "false");
-    await expect(page.locator("#compassToggle")).toHaveAttribute("aria-disabled", "false");
+    await page.getByRole("button", { name: "打开设置" }).click();
+    const dialog = page.getByRole("dialog", { name: "设置" });
+    const toggle = dialog.getByRole("switch", { name: "陀螺仪方向" });
+    await expect(dialog.getByText("已关闭", { exact: true })).toBeVisible();
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
+    await expect(toggle).toHaveAttribute("aria-disabled", "false");
 
-    await page.locator("#compassToggle").click();
-    await expect(page.locator("#compassToggle")).toHaveAttribute("aria-checked", "true");
-    await expect(page.locator("#compassLabel")).toHaveText("已开启，开始导航后地图跟随朝向");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+    await expect(dialog.getByText("已开启，开始导航后地图跟随朝向", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("szzx.compass"))).toBe("1");
 
     await page.reload();
     await sendHeading();
-    await page.locator("#settingsBtn").click();
-    await expect(page.locator("#compassToggle")).toHaveAttribute("aria-checked", "true");
-    await expect(page.locator("#compassLabel")).toHaveText("已开启，开始导航后地图跟随朝向");
+    await page.getByRole("button", { name: "打开设置" }).click();
+    await expect(dialog.getByRole("switch", { name: "陀螺仪方向" })).toHaveAttribute("aria-checked", "true");
+    await expect(dialog.getByText("已开启，开始导航后地图跟随朝向", { exact: true })).toBeVisible();
   });
 });

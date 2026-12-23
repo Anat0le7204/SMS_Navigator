@@ -280,62 +280,71 @@ test.describe("桌面端：楼层、取景与导航", () => {
 test.describe("桌面端：设置与偏好", () => {
   test("设置打开/关闭、指南针与教学楼电梯开关及 localStorage 持久化", async ({ page }) => {
     await page.goto(`/?demo=0&compass=sim`);
-    await page.locator("#settingsBtn").click();
-
+    const trigger = page.getByRole("button", { name: "打开设置" });
     const dialog = page.getByRole("dialog", { name: "设置" });
+    await trigger.click();
+
     await expect(dialog).toBeVisible();
-    await expect(page.locator("#settingsLayer")).toHaveAttribute("aria-hidden", "false");
-    await expect(page.locator("#settingsClose")).toBeFocused();
-    await expect(dialog.getByText("使用陀螺仪")).toBeVisible();
-    await expect(dialog.getByText("使用教学楼电梯")).toBeVisible();
-    await expect(dialog.locator(".note")).toContainText("距离为地图路网估算值");
+    const closeButton = dialog.getByRole("button", { name: "关闭设置" });
+    await expect(closeButton).toBeFocused();
+    await expect(dialog.getByText("陀螺仪方向", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("教学楼电梯", { exact: true })).toBeVisible();
+    await expect(dialog.getByText(/距离为地图路网估算值/)).toBeVisible();
+    await expect(dialog.getByText(/1\.25 m\/s/)).toBeVisible();
     await expect(dialog.getByRole("link", { name: /项目仓库/ })).toHaveAttribute(
       "href",
       "https://github.com/Anat0le7204/SMS_Navigator"
     );
+    await expect(dialog.getByRole("link", { name: /反馈问题/ })).toHaveAttribute(
+      "href",
+      "https://v.wjx.cn/vm/euhnZf9.aspx"
+    );
+    expect(await dialog.innerText()).not.toMatch(/惯性|PDR|确认模式|校准|身高|偏移|回到我的位置/);
 
-    const compass = page.locator("#compassToggle");
-    const compassLabel = page.locator("#compassLabel");
+    const compass = dialog.getByRole("switch", { name: "陀螺仪方向" });
     await expect(compass).toHaveAttribute("aria-checked", "true");
     await expect(compass).toHaveAttribute("aria-disabled", "false");
-    await expect(compassLabel).toHaveText("已开启，开始导航后地图跟随朝向");
+    await expect(dialog.getByText("已开启，开始导航后地图跟随朝向", { exact: true })).toBeVisible();
     await compass.click();
     await expect(compass).toHaveAttribute("aria-checked", "false");
-    await expect(compassLabel).toHaveText("已关闭");
+    await expect(dialog.getByText("已关闭", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("szzx.compass"))).toBe("0");
     await compass.click();
     await expect(compass).toHaveAttribute("aria-checked", "true");
-    await expect(compassLabel).toHaveText("已开启，开始导航后地图跟随朝向");
+    await expect(dialog.getByText("已开启，开始导航后地图跟随朝向", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("szzx.compass"))).toBe("1");
 
-    const lift = page.locator("#teachingLiftToggle");
+    const lift = dialog.getByRole("switch", { name: "允许使用教学楼电梯" });
     await expect(lift).toHaveAttribute("aria-checked", "false");
+    await expect(dialog.getByText("当前：不使用", { exact: true })).toBeVisible();
     await lift.click();
     await expect(lift).toHaveAttribute("aria-checked", "true");
+    await expect(dialog.getByText("当前：允许使用", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("sms.teachingLift"))).toBe("1");
     await page.reload();
-    await page.locator("#settingsBtn").click();
-    await expect(page.locator("#teachingLiftToggle")).toHaveAttribute("aria-checked", "true");
-    await page.locator("#teachingLiftToggle").click();
-    await expect(page.locator("#teachingLiftToggle")).toHaveAttribute("aria-checked", "false");
+    await trigger.click();
+    await expect(dialog.getByRole("switch", { name: "允许使用教学楼电梯" })).toHaveAttribute("aria-checked", "true");
+    await dialog.getByRole("switch", { name: "允许使用教学楼电梯" }).click();
+    await expect(dialog.getByRole("switch", { name: "允许使用教学楼电梯" })).toHaveAttribute("aria-checked", "false");
     expect(await page.evaluate(() => localStorage.getItem("sms.teachingLift"))).toBe("0");
     await page.reload();
-    await page.locator("#settingsBtn").click();
-    await expect(page.locator("#teachingLiftToggle")).toHaveAttribute("aria-checked", "false");
+    await trigger.click();
+    await expect(dialog.getByRole("switch", { name: "允许使用教学楼电梯" })).toHaveAttribute("aria-checked", "false");
 
-    await page.locator("#settingsClose").click();
-    await expect(page.locator("#settingsLayer")).toHaveAttribute("aria-hidden", "true");
-    await expect(page.locator("#settingsBtn")).toBeFocused();
+    await dialog.getByRole("button", { name: "关闭设置" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
 
-    await page.locator("#settingsBtn").click();
-    await expect(page.locator("#settingsLayer")).toHaveAttribute("aria-hidden", "false");
-    await page.keyboard.press("Escape");
-    await expect(page.locator("#settingsLayer")).toHaveAttribute("aria-hidden", "true");
-    await expect(page.locator("#settingsBtn")).toBeFocused();
-
-    await page.locator("#settingsBtn").click();
+    await trigger.click();
     await expect(dialog).toBeVisible();
-    await page.locator(".settings-backdrop").click({ position: { x: 5, y: 5 } });
-    await expect(page.locator("#settingsLayer")).toHaveAttribute("aria-hidden", "true");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    await trigger.click();
+    await expect(dialog).toBeVisible();
+    await page.mouse.click(5, 5);
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
   });
 });

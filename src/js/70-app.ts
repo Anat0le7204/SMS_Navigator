@@ -19,6 +19,7 @@ import {
 } from "./00-data";
 import { renderFloor } from "./10-floorplan";
 import { compassRotationDeg, initCompass } from "./15-compass";
+import { registerUiBridgeActions, syncTeachingLiftUi } from "../ui/bridge";
 import { applyView, containerSize, fitFloor, fitRoute, invalidateViewport, zoomAt } from "./20-view";
 import { buildRoute, dijkstra } from "./30-router";
 import { renderRoute } from "./40-route-render";
@@ -184,15 +185,9 @@ function saveTeachingLiftPref(on: boolean): void {
   }
 }
 
-function applyTeachingLiftToggle(): void {
-  const t = $<HTMLButtonElement>("teachingLiftToggle");
-  t.classList.toggle("on", state.useTeachingLift);
-  t.setAttribute("aria-checked", String(state.useTeachingLift));
-}
-
 function setTeachingLift(on: boolean): void {
   state.useTeachingLift = !!on;
-  applyTeachingLiftToggle();
+  syncTeachingLiftUi(state.useTeachingLift);
   saveTeachingLiftPref(state.useTeachingLift);
   // 之前算不出路线时也要重算，否则开关切换后界面不会刷新
   if (state.start && state.end) computeRoute();
@@ -215,7 +210,6 @@ $("zoomOut").addEventListener("click", () => zoomAt(1 / 1.35));
 $("zoomFit").addEventListener("click", () => fitRoute());
 $("fitFloor").addEventListener("click", () => fitFloor());
 $("fitRoute").addEventListener("click", () => fitRoute());
-$<HTMLButtonElement>("teachingLiftToggle").addEventListener("click", () => setTeachingLift(!state.useTeachingLift));
 
 if (window.ResizeObserver) {
   // 面板显隐、窗口缩放都会改变地图尺寸，统一失效尺寸缓存
@@ -239,7 +233,8 @@ function findPoi(name: string, floor?: string): SearchPoi | null {
 
 export function init(): void {
   state.useTeachingLift = loadTeachingLiftPref();
-  applyTeachingLiftToggle();
+  syncTeachingLiftUi(state.useTeachingLift);
+  registerUiBridgeActions({ setTeachingLift });
   setupInput(startInput, "start");
   setupInput(endInput, "end");
   initCompass();

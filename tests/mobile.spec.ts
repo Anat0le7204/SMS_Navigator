@@ -133,9 +133,10 @@ test.describe("手机端：搜索与路线预览", () => {
     await expect(page.locator("#navNext")).toBeVisible();
 
     await page.locator("#navLayer").getByRole("button", { name: "打开设置" }).click();
-    await expect(page.getByRole("dialog", { name: "设置" })).toBeVisible();
-    await page.locator("#settingsClose").click();
-    await expect(page.locator("#settingsLayer")).toHaveAttribute("aria-hidden", "true");
+    const dialog = page.getByRole("dialog", { name: "设置" });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "关闭设置" }).click();
+    await expect(dialog).toBeHidden();
     await expect(page.locator("#navLayer")).toBeVisible();
 
     await page.locator("#navNext").click();

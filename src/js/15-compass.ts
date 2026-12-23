@@ -2,6 +2,7 @@
 import { $opt, state, toast } from "./00-data";
 import { applyView } from "./20-view";
 import { refitNavForCompass } from "./60-navigation";
+import { registerUiBridgeActions, syncCompassUi } from "../ui/bridge";
 import type { CompassCheckCase, CompassCheckChecks, CompassCheckResult, CompassLifecycle } from "./types";
 
 type CompassOrientationEvent = DeviceOrientationEvent & {
@@ -158,33 +159,13 @@ export function updateCompassNeedle(): void {
 }
 
 function renderCompassButton(): void {
-  const btn = $opt<HTMLButtonElement>("compassToggle");
-  const label = $opt<HTMLElement>("compassLabel");
-  if (!btn || !label) return;
   const c = state.compass;
-  const hardDisabled = c.state === "checking" || c.state === "unsupported";
-  const on = c.enabled && compassSupported();
-  btn.classList.toggle("on", on);
-  btn.classList.toggle("disabled", hardDisabled);
-  btn.classList.toggle("prompt", c.state === "prompt");
-  btn.classList.toggle("denied", c.state === "denied");
-  btn.setAttribute("aria-disabled", String(hardDisabled));
-  btn.setAttribute("aria-checked", String(on));
-
-  if (c.state === "checking") label.textContent = "检测中…";
-  else if (c.state === "prompt") label.textContent = "需要授权，点击开关";
-  else if (c.state === "unsupported") label.textContent = c.reason || "当前设备不支持";
-  else if (c.state === "denied") label.textContent = "权限已拒绝，点击重试";
-  else if (on) label.textContent = "已开启，开始导航后地图跟随朝向";
-  else label.textContent = "已关闭";
-
-  if (c.state === "checking") btn.title = "正在检测指南针…";
-  else if (c.state === "prompt") btn.title = "点击授权使用设备指南针";
-  else if (c.state === "unsupported") btn.title = c.reason || "当前设备不支持指南针";
-  else if (c.state === "denied") btn.title = "方向权限已被拒绝，点击重新授权";
-  else if (on) btn.title = "已开启：开始导航后地图跟随朝向（点击关闭）";
-  else btn.title = "开启后，开始导航时地图跟随设备朝向";
-
+  syncCompassUi({
+    phase: c.state,
+    reason: c.reason,
+    enabled: c.enabled,
+    supported: compassSupported()
+  });
   updateCompassNeedle();
 }
 
@@ -226,10 +207,7 @@ function armCompassAutoPrompt(): void {
       return;
     }
     // 让设置里的「使用陀螺仪」开关自己触发授权，避免重复请求
-    if (
-      e.target instanceof Element &&
-      (e.target.closest("#compassToggle") || e.target.closest('label[for="compassToggle"]'))
-    ) {
+    if (e.target instanceof Element && e.target.closest("[data-compass-toggle]")) {
       return;
     }
     cleanup();
@@ -394,9 +372,7 @@ function toggleCompass(): void {
 }
 
 export function initCompass(): void {
-  const btn = $opt<HTMLButtonElement>("compassToggle");
-  if (!btn) return;
-  btn.addEventListener("click", toggleCompass);
+  registerUiBridgeActions({ toggleCompass });
 
   const params = new URLSearchParams(location.search);
   const sim = params.get("compass");
