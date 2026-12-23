@@ -3,7 +3,7 @@ import "vant/es/style/base.css";
 import "vant/es/switch/index.css";
 import "./styles/ui.css";
 import "./styles/base.css";
-import "./styles/panel.css";
+import "./styles/planner.css";
 import "./styles/map.css";
 import "./styles/navigation.css";
 import "./styles/mobile-preview.css";

@@ -4,33 +4,12 @@
    - 底部：距离 / 预计时长 / 起终点与楼层 / 概览标签 / 开始导航
    - 抽屉默认折叠，点「路线详情」或上拉展开，展开后显示分步转向指引
    桌面端完全不启用（预览层依赖 body.m-previewing 显示）。 */
-import {
-  $,
-  endInput,
-  esc,
-  FLOORS,
-  FLOOR_BY_ID,
-  fmtM,
-  ICON,
-  NODES,
-  railEl,
-  startInput,
-  state,
-  summaryEl,
-  clamp
-} from "./00-data";
+import { $, esc, FLOORS, FLOOR_BY_ID, fmtM, ICON, NODES, railEl, state, clamp } from "./00-data";
 import { fitBounds, fitBoxToView, fitFloor, fitRoute, invalidateViewport } from "./20-view";
-import {
-  floorBuildings,
-  focusStep,
-  routeDistance,
-  routeMetaItems,
-  routeMinutes,
-  setActiveField,
-  updateRailDots
-} from "./50-ui";
+import { floorBuildings, focusStep, routeDistance, routeMetaItems, routeMinutes, updateRailDots } from "./50-ui";
 import { startNavigation } from "./60-navigation";
 import { setPick } from "./70-app";
+import { openSearchSheetFromUi, swapEndpointsFromUi, syncPreviewOpenUi } from "../ui/bridge";
 import type { Bounds, Insets, PickField, Point, RouteStep } from "./types";
 
 const mPreview = $<HTMLElement>("mPreview"),
@@ -269,6 +248,7 @@ export function openPreview(opts: { fit?: boolean } = {}): void {
   if (!state.route || !isPhoneLayout()) return;
   if (state.pick) setPick(null);
   state.preview.open = true;
+  syncPreviewOpenUi(true);
   document.body.classList.add("m-previewing");
   mPreview.setAttribute("aria-hidden", "false");
   renderMobilePreview();
@@ -283,6 +263,7 @@ export function closePreview(silent = false): void {
   if (!state.preview.open && !document.body.classList.contains("m-previewing")) return;
   state.preview.open = false;
   state.preview.expanded = false;
+  syncPreviewOpenUi(false);
   sheetDrag = null;
   document.body.classList.remove("m-previewing");
   mPreview.setAttribute("aria-hidden", "true");
@@ -300,19 +281,10 @@ export function closePreview(silent = false): void {
   }
 }
 
-/* 顶部起点 / 终点：回到规划面板并把光标放到对应输入框 */
+/* 顶部起点 / 终点：返回并打开共享搜索抽屉，激活对应字段（不自动聚焦 / 弹键盘） */
 function editEndpointFromPreview(which: PickField): void {
   closePreview(false);
-  setActiveField(which);
-  const input = which === "start" ? startInput : endInput;
-  setTimeout(() => {
-    try {
-      input.focus();
-      input.setSelectionRange(input.value.length, input.value.length);
-    } catch {
-      // 忽略不支持选区的情况
-    }
-  }, 80);
+  openSearchSheetFromUi(which);
 }
 
 /* ---------------- 抽屉拖拽 ---------------- */
@@ -369,17 +341,12 @@ mGrab.addEventListener("click", (e) => {
 
 /* ---------------- 事件绑定 ---------------- */
 $("mBack").addEventListener("click", () => closePreview());
-$("mSwap").addEventListener("click", () => $<HTMLButtonElement>("swapBtn").click());
+$("mSwap").addEventListener("click", () => swapEndpointsFromUi());
 $("mStartRow").addEventListener("click", () => editEndpointFromPreview("start"));
 $("mEndRow").addEventListener("click", () => editEndpointFromPreview("end"));
 $("mStartNav").addEventListener("click", () => startNavigation());
 mDetailBtn.addEventListener("click", () => setSheetExpanded(!state.preview.expanded));
 $("mCollapse").addEventListener("click", () => setSheetExpanded(false));
-
-// 规划面板摘要卡里的「查看路线预览」（仅手机端显示）
-summaryEl.addEventListener("click", (e) => {
-  if (e.target instanceof Element && e.target.closest("[data-open-preview]")) openPreview({ fit: true });
-});
 
 mSteps.addEventListener("click", (e) => {
   if (!(e.target instanceof Element)) return;

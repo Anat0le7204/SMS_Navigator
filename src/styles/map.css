@@ -1,124 +1,481 @@
-/* ================= 地图与路线 ================= */
-.map-wrap{flex:1;position:relative;min-width:0;overflow:hidden;
+/* ================= 地图与路线（全屏地图优先） ================= */
+.map-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
   background:
-    radial-gradient(circle at 1px 1px, #dfe4ea 1px, transparent 0) 0 0/22px 22px,
-    #eef1f4}
-#map{width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+    radial-gradient(circle at 1px 1px, #dfe4ea 1px, transparent 0) 0 0 / 22px 22px,
+    #eef1f4;
+}
+
+#map {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
 /* 地图是画布式交互区：SVG 房间标注默认可被选中，点击/拖拽/双击会拉起原生选区。
-   这里连同浮层（楼层标题、图例、比例尺）一起去掉可选中性，鼠标交互只走地图逻辑。 */
-.map-wrap,.map-wrap *{-webkit-user-select:none;-moz-user-select:none;user-select:none}
+   这里连同浮层一起去掉可选中性，鼠标交互只走地图逻辑。 */
+.map-wrap,
+.map-wrap * {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+}
+
 /* 拖拽地图期间锁定整页选区：指针移出地图后也不会把侧栏文字带入选区 */
-body.map-dragging,body.map-dragging *{-webkit-user-select:none;-moz-user-select:none;user-select:none}
-#floorLayer path{vector-effect:non-scaling-stroke}
-#map.picking{cursor:crosshair}
-#map.dragging{cursor:grabbing}
-
-.map-head{position:absolute;left:74px;right:18px;top:16px;display:flex;justify-content:flex-end;
-  align-items:flex-start;gap:10px;pointer-events:none;z-index:4}
-.head-actions{display:flex;gap:7px;pointer-events:auto}
-.ghost{height:32px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.97);
-  font-size:11.5px;color:#4b5563;cursor:pointer;display:flex;align-items:center;gap:5px;
-  box-shadow:0 1px 3px rgba(16,24,40,.05)}
-.ghost:hover{color:var(--brand);border-color:#cfe0dc}
-
-.compass-btn.on{background:var(--brand);border-color:var(--brand);color:#fff;
-  box-shadow:0 4px 12px rgba(15,118,110,.25)}
-.compass-btn.on:hover{background:#0b5f59;color:#fff}
-.compass-btn.disabled{opacity:1;background:#d5dce5;border-color:#b9c4d1;color:#5d6876;cursor:not-allowed;box-shadow:none}
-.compass-btn.disabled:hover{background:#d5dce5;border-color:#b9c4d1;color:#5d6876}
-.compass-btn .compass-ico{display:flex;width:14px;height:14px;flex:0 0 auto}
-.compass-btn .compass-ico svg{width:14px;height:14px}
-#compassNeedle{transform-origin:12px 12px}
-.compass-btn.prompt{color:#b45309;border-color:#f0d9b8;background:#fffaf2}
-.compass-btn.prompt:hover{color:#92400e;border-color:#e7c896}
-
-.rail{position:absolute;left:14px;top:74px;bottom:22px;width:46px;overflow-y:auto;
-  background:rgba(255,255,255,.98);border:1px solid var(--line);
-  border-radius:14px;padding:6px 5px;display:flex;flex-direction:column;gap:2px;z-index:5;
-  scrollbar-width:none;box-shadow:var(--shadow)}
-.rail::-webkit-scrollbar{display:none}
-.rail button{height:27px;border:0;background:transparent;border-radius:8px;font-size:10.5px;color:#5b6472;
-  cursor:pointer;position:relative;flex:0 0 auto;letter-spacing:.2px}
-.rail button:hover{background:#f0f4f3}
-.rail button.active{background:var(--brand);color:#fff;font-weight:600}
-.rail button.on-route{box-shadow:inset 2px 0 0 var(--route)}
-.rail button.active.on-route{box-shadow:inset 2px 0 0 #fff}
-.rail .rail-sep{height:1px;background:#edf0f3;margin:3px 2px;flex:0 0 auto}
-
-.legend{position:absolute;left:74px;bottom:18px;background:rgba(255,255,255,.97);
-  border:1px solid var(--line);border-radius:11px;padding:9px 11px;box-shadow:var(--shadow);z-index:4;
-  display:flex;flex-direction:column;gap:6px;font-size:10.5px;color:#5b6472}
-.legend .lg-row{display:flex;align-items:center;gap:12px}
-.legend .lg{display:flex;align-items:center;gap:5px}
-.sw{width:11px;height:11px;border-radius:3px;border:1px solid rgba(0,0,0,.06)}
-.scale{display:flex;align-items:center;gap:6px;color:#8b93a0;font-size:10px}
-.scale i{display:block;height:5px;border-left:1px solid #9aa3af;border-right:1px solid #9aa3af;
-  border-bottom:1px solid #9aa3af;width:60px}
-
-.zoom{position:absolute;right:18px;bottom:18px;display:flex;flex-direction:column;background:rgba(255,255,255,.98);
-  border:1px solid var(--line);border-radius:11px;overflow:hidden;box-shadow:var(--shadow);z-index:4}
-.zoom button{width:36px;height:34px;border:0;background:transparent;cursor:pointer;color:#4b5563;font-size:16px;
-  display:flex;align-items:center;justify-content:center}
-.zoom button + button{border-top:1px solid var(--line-soft)}
-.zoom button:hover{background:#f4f7f6;color:var(--brand)}
-
-.toast{position:absolute;left:50%;bottom:30px;transform:translate(-50%,10px);background:#1f2937;color:#fff;
-  font-size:12.5px;padding:9px 15px;border-radius:999px;opacity:0;pointer-events:none;transition:.22s;z-index:20;
-  box-shadow:0 8px 24px rgba(0,0,0,.2)}
-.toast.show{opacity:1;transform:translate(-50%,0)}
-.pick-hint{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:#0f766e;color:#fff;
-  font-size:12px;padding:8px 14px;border-radius:999px;z-index:20;display:none;box-shadow:0 8px 20px rgba(15,118,110,.3)}
-.pick-hint.show{display:block}
-
-.tip{position:absolute;pointer-events:none;background:#111827;color:#fff;font-size:11px;padding:4px 8px;
-  border-radius:6px;z-index:25;opacity:0;transition:opacity .12s;white-space:nowrap;transform:translate(-50%,-140%)}
-.tip.show{opacity:.94}
-
-/* 路线图层 */
-.route-casing{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.route-line{fill:none;stroke:#2563eb;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.route-glow{fill:none;stroke:#2563eb;stroke-width:14;stroke-linecap:round;stroke-linejoin:round;
-  vector-effect:non-scaling-stroke;opacity:.14}
-.route-dash{fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-dasharray:1 9;
-  vector-effect:non-scaling-stroke;opacity:.85;animation:dashmove 1.6s linear infinite}
-@keyframes dashmove{to{stroke-dashoffset:-20}}
-.mk text{font-family:inherit}
-.no-route{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border:1px solid var(--line);
-  border-radius:14px;padding:16px 20px;box-shadow:var(--shadow);font-size:13px;color:#4b5563;z-index:6;display:none;text-align:center}
-.no-route.show{display:block}
-.no-route b{display:block;font-size:14px;color:#111827;margin-bottom:4px}
-
-@media (max-width:980px){
-  .map-wrap{height:62vh;flex:none}
-  .map-head{left:12px;right:12px;top:10px}
-  .ghost{height:28px;padding:0 8px;font-size:10.5px}
-  .head-actions .btn-label{display:none}
-  .head-actions .compass-btn{padding:0 7px}
-  .rail{left:12px;right:12px;top:56px;bottom:auto;width:auto;height:42px;flex-direction:row;
-    overflow-x:auto;overflow-y:hidden;padding:5px 6px;gap:2px;border-radius:12px}
-  .rail button{height:30px;min-width:40px;flex:0 0 auto}
-  .rail .rail-sep{display:none}
-  .legend{display:none}
-  .zoom{right:12px;bottom:12px}
-  .zoom button{width:32px;height:30px}
+body.map-dragging,
+body.map-dragging * {
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
 }
 
-
-/* 手机端首页：地图占满底部操作栏以上的空间 */
-@media (max-width:760px), (max-height:520px) and (max-width:1000px){
-  .map-wrap{order:-1;height:auto;min-height:0;flex:1 1 auto}
+#floorLayer path {
+  vector-effect: non-scaling-stroke;
 }
 
-/* 电脑端：地图延伸到全屏，规划面板悬浮其上；楼层选择在左下角 */
-@media (min-width:981px){
-  .map-wrap{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}
-  .map-head{left:440px}
-  .rail{left:18px;right:auto;top:auto;bottom:18px;width:auto;height:42px;
-    display:flex;flex-direction:row;max-width:calc(100% - 36px);
-    overflow-x:auto;overflow-y:hidden;padding:5px 6px;gap:2px;border-radius:12px}
-  .rail button{height:30px;min-width:28px;padding:0 4px;flex:0 0 auto}
-  .rail .rail-sep{display:none}
-  .legend{left:auto;right:18px;bottom:134px}
-  body.navigating .map-wrap,body.m-previewing .map-wrap{border:0;border-radius:0;box-shadow:none}
-  body.navigating .app,body.m-previewing .app{padding:0;gap:0}
+#map.picking {
+  cursor: crosshair;
+}
+
+#map.dragging {
+  cursor: grabbing;
+}
+
+/* ---------- 地图控件（缩放 / 整层 / 全程） ---------- */
+.map-controls {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: var(--shadow-control);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+.map-control-group {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.map-control-divider {
+  display: block;
+  width: 1px;
+  height: 20px;
+  background: var(--color-line);
+}
+
+.map-control-btn {
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--color-ink-soft);
+  font-size: 17px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+
+.map-control-btn:hover {
+  background: var(--color-surface-soft);
+  color: var(--color-ink);
+}
+
+/* ---------- 楼层切换（真实 FLOORS 数据，17 层） ---------- */
+.rail {
+  position: absolute;
+  top: calc(var(--safe-top) + 9px);
+  left: 12px;
+  right: auto;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  gap: 2px;
+  max-width: calc(100% - 84px);
+  height: 46px;
+  padding: 0 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: var(--shadow-control);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  scrollbar-width: none;
+}
+
+.rail::-webkit-scrollbar {
+  display: none;
+}
+
+.rail button {
+  position: relative;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--color-ink-soft);
+  font-size: 11.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  transition:
+    background 0.16s,
+    color 0.16s;
+}
+
+.rail button:hover {
+  background: var(--color-surface-soft);
+}
+
+.rail button.active {
+  background: var(--color-brand-600);
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(15, 118, 110, 0.25);
+}
+
+.rail button.on-route::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--color-route);
+}
+
+.rail button.active.on-route::after {
+  background: #ffffff;
+}
+
+.rail .rail-sep {
+  display: none;
+}
+
+/* ---------- 桌面：右侧竖向楼层栏 / 右上角横向地图控件 ---------- */
+@media (min-width: 981px) {
+  .map-controls {
+    top: 20px;
+    right: 20px;
+    flex-direction: row;
+  }
+
+  .rail {
+    top: 50%;
+    right: 20px;
+    left: auto;
+    transform: translateY(-50%);
+    flex-direction: column;
+    gap: 4px;
+    width: auto;
+    height: auto;
+    max-width: none;
+    max-height: calc(100% - 140px);
+    padding: 9px 6px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border-radius: 20px;
+  }
+
+  .rail button {
+    width: 38px;
+    height: 34px;
+    font-size: 12px;
+  }
+}
+
+/* ---------- 手机：楼层栏在左上（首页与顶部设置按钮同排），地图控件在右上设置按钮下方 ---------- */
+@media (max-width: 980px) {
+  .map-controls {
+    top: calc(var(--safe-top) + 68px);
+    right: 12px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 18px;
+  }
+
+  .map-control-group {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .map-control-divider {
+    width: 22px;
+    height: 1px;
+  }
+
+  .map-control-btn {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (max-height: 720px) {
+  .rail {
+    top: calc(var(--safe-top) + 7px);
+    height: 42px;
+    padding: 0 5px;
+    border-radius: 14px;
+  }
+
+  .rail button {
+    width: 32px;
+    height: 30px;
+    border-radius: 9px;
+    font-size: 11px;
+  }
+
+  .map-controls {
+    top: calc(var(--safe-top) + 60px);
+    padding: 3px;
+    gap: 1px;
+  }
+
+  .map-control-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    font-size: 15px;
+  }
+
+  .map-control-divider {
+    width: 20px;
+  }
+}
+
+/* ---------- 图例 / 比例尺 ---------- */
+.legend {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 11px;
+  border: 1px solid var(--color-line);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: var(--shadow-card);
+  font-size: 10.5px;
+  color: #5b6472;
+}
+
+.legend .lg-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.legend .lg {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sw {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.scale {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8b93a0;
+  font-size: 10px;
+}
+
+.scale i {
+  display: block;
+  height: 5px;
+  border-left: 1px solid #9aa3af;
+  border-right: 1px solid #9aa3af;
+  border-bottom: 1px solid #9aa3af;
+  width: 60px;
+}
+
+@media (max-width: 980px) {
+  .legend {
+    display: none;
+  }
+}
+
+/* ---------- Toast / 选点提示 / 无路线提示 ---------- */
+.toast {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--safe-bottom) + 200px);
+  transform: translate(-50%, 10px);
+  background: #1f2937;
+  color: #fff;
+  font-size: 12.5px;
+  padding: 9px 15px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transition: 0.22s;
+  z-index: 45;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+  max-width: calc(100vw - 32px);
+  text-align: center;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (min-width: 981px) {
+  .toast {
+    bottom: 30px;
+  }
+}
+
+.pick-hint {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--safe-top) + 70px);
+  transform: translateX(-50%);
+  background: #0f766e;
+  color: #fff;
+  font-size: 12px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  z-index: 45;
+  display: none;
+  box-shadow: 0 8px 20px rgba(15, 118, 110, 0.3);
+  white-space: nowrap;
+}
+
+.pick-hint.show {
+  display: block;
+}
+
+@media (min-width: 981px) {
+  .pick-hint {
+    top: 18px;
+  }
+}
+
+.tip {
+  position: absolute;
+  pointer-events: none;
+  background: #111827;
+  color: #fff;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  z-index: 25;
+  opacity: 0;
+  transition: opacity 0.12s;
+  white-space: nowrap;
+  transform: translate(-50%, -140%);
+}
+
+.tip.show {
+  opacity: 0.94;
+}
+
+/* ---------- 路线图层 ---------- */
+.route-casing {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.route-line {
+  fill: none;
+  stroke: #2563eb;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.route-glow {
+  fill: none;
+  stroke: #2563eb;
+  stroke-width: 14;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.14;
+}
+
+.route-dash {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1 9;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.85;
+  animation: dashmove 1.6s linear infinite;
+}
+
+@keyframes dashmove {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+
+.mk text {
+  font-family: inherit;
+}
+
+.no-route {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  border: 1px solid var(--color-line);
+  border-radius: 14px;
+  padding: 16px 20px;
+  box-shadow: var(--shadow-card);
+  font-size: 13px;
+  color: #4b5563;
+  z-index: 46;
+  display: none;
+  text-align: center;
+}
+
+.no-route.show {
+  display: block;
+}
+
+.no-route b {
+  display: block;
+  font-size: 14px;
+  color: #111827;
+  margin-bottom: 4px;
 }

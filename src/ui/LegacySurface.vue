@@ -4,127 +4,7 @@ import badgeUrl from "../assets/badge.png";
 
 <template>
   <div class="app">
-    <aside class="panel">
-      <div class="planner">
-        <div class="fields">
-          <div class="field">
-            <span class="dot s"></span>
-            <input
-              id="startInput"
-              type="text"
-              placeholder="起点，如 南门 / 教学楼"
-              autocomplete="off"
-              role="combobox"
-              aria-expanded="false"
-              aria-controls="suggest"
-            />
-            <button id="pickStart" class="icon-btn" title="在地图上选择起点" aria-label="在地图上选择起点">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-                <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
-                <circle cx="12" cy="12" r="4.2" />
-              </svg>
-            </button>
-          </div>
-          <div class="field">
-            <span class="dot e"></span>
-            <input
-              id="endInput"
-              type="text"
-              placeholder="终点，如 D202 / 形体室"
-              autocomplete="off"
-              role="combobox"
-              aria-expanded="false"
-            />
-            <button id="pickEnd" class="icon-btn" title="在地图上选择终点" aria-label="在地图上选择终点">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-                <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
-                <circle cx="12" cy="12" r="4.2" />
-              </svg>
-            </button>
-          </div>
-          <button id="swapBtn" class="swap" title="交换起点与终点" aria-label="交换起点与终点">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
-              <path d="M7 4v13M7 17l-3-3M7 17l3-3M17 20V7M17 7l-3 3M17 7l3 3" />
-            </svg>
-          </button>
-        </div>
-
-        <div id="suggest" class="suggest"></div>
-      </div>
-
-      <div id="summary" class="summary"></div>
-    </aside>
-
     <main id="mapWrap" class="map-wrap">
-      <div class="map-head">
-        <div class="head-actions">
-          <button id="fitFloor" class="ghost" title="查看整层">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-            </svg>
-            <span class="btn-label">整层</span>
-          </button>
-          <button id="fitRoute" class="ghost" title="查看整条路线">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-              <circle cx="6" cy="18" r="2.2" />
-              <circle cx="18" cy="6" r="2.2" />
-              <path d="M8 18h4a3 3 0 0 0 3-3V9" />
-            </svg>
-            <span class="btn-label">全程</span>
-          </button>
-          <button
-            id="settingsBtn"
-            class="ghost tool-btn settings-trigger"
-            type="button"
-            title="设置"
-            aria-label="打开设置"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="3.1" />
-              <path
-                d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.86a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.22.63.79 1.03 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03Z"
-              />
-            </svg>
-            <span class="btn-label">设置</span>
-          </button>
-          <a
-            class="ghost tool-btn feedback-btn"
-            href="https://v.wjx.cn/vm/euhnZf9.aspx"
-            target="_blank"
-            rel="noopener noreferrer"
-            title="反馈"
-          >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />
-              <path d="M8 9h8M8 13h5" />
-            </svg>
-            <span class="btn-label">反馈</span>
-          </a>
-        </div>
-      </div>
-
-      <div id="rail" class="rail"></div>
-
       <svg id="map" xmlns="http://www.w3.org/2000/svg">
         <g id="world">
           <g id="floorLayer"></g>
@@ -132,6 +12,59 @@ import badgeUrl from "../assets/badge.png";
           <g id="markerLayer"></g>
         </g>
       </svg>
+
+      <div id="rail" class="rail" role="group" aria-label="楼层切换"></div>
+
+      <div class="map-controls" role="group" aria-label="地图控制">
+        <div class="map-control-group" role="group" aria-label="缩放地图">
+          <button id="zoomIn" class="map-control-btn" type="button" title="放大" aria-label="放大">+</button>
+          <button id="zoomOut" class="map-control-btn" type="button" title="缩小" aria-label="缩小">−</button>
+          <button id="zoomFit" class="map-control-btn" type="button" title="适应窗口" aria-label="适应窗口">
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              aria-hidden="true"
+            >
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+            </svg>
+          </button>
+        </div>
+        <span class="map-control-divider" aria-hidden="true"></span>
+        <div class="map-control-group" role="group" aria-label="取景">
+          <button id="fitFloor" class="map-control-btn" type="button" title="查看整层" aria-label="查看整层">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              aria-hidden="true"
+            >
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+            </svg>
+          </button>
+          <button id="fitRoute" class="map-control-btn" type="button" title="查看整条路线" aria-label="查看整条路线">
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              aria-hidden="true"
+            >
+              <circle cx="6" cy="18" r="2.2" />
+              <circle cx="18" cy="6" r="2.2" />
+              <path d="M8 18h4a3 3 0 0 0 3-3V9" />
+            </svg>
+          </button>
+        </div>
+      </div>
 
       <div class="legend">
         <div class="lg-row">
@@ -143,17 +76,7 @@ import badgeUrl from "../assets/badge.png";
         <div class="scale"><i id="scaleBar"></i><span id="scaleText">50 米</span></div>
       </div>
 
-      <div class="zoom">
-        <button id="zoomIn" title="放大" aria-label="放大">+</button>
-        <button id="zoomOut" title="缩小" aria-label="缩小">−</button>
-        <button id="zoomFit" title="适应窗口" aria-label="适应窗口">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
-            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-          </svg>
-        </button>
-      </div>
-
-      <div id="toast" class="toast"></div>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
       <div id="pickHint" class="pick-hint">点击地图选择位置</div>
       <div id="noRoute" class="no-route"><b>暂未找到可行路线</b><span>请更换起点或终点</span></div>
       <div id="tip" class="tip"></div>

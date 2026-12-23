@@ -41,6 +41,14 @@ export function applyView(): void {
   updateScaleBar();
 }
 
+/* 新信息架构下地图始终全屏：桌面让出左侧悬浮规划卡，手机让出顶部控件与底部入口卡 */
+function defaultInsets(w: number): Insets {
+  const mobile = w < 980;
+  if (mobile) return { L: 16, R: 16, T: 104, B: 200 };
+  const panelRight = Math.min(432, 20 + Math.max(360, w * 0.3));
+  return { L: panelRight + 20, R: 34, T: 64, B: 34 };
+}
+
 export function fitBounds(b: Bounds, padding = 54, maxScale = 8, insets: Insets | null = null): void {
   const { w, h } = containerSize();
   const mobile = w < 980;
@@ -55,10 +63,7 @@ export function fitBounds(b: Bounds, padding = 54, maxScale = 8, insets: Insets 
   } else if (state.preview.open) {
     ({ L, R, T, B } = previewInsets());
   } else {
-    L = mobile ? 16 : 76;
-    R = mobile ? 16 : 34;
-    T = mobile ? 112 : 64;
-    B = mobile ? 24 : 34;
+    ({ L, R, T, B } = defaultInsets(w));
   }
   const availW = Math.max(120, w - L - R);
   const availH = Math.max(120, h - T - B);
@@ -92,9 +97,11 @@ export function fitFloor(id: string = state.floor): void {
 
 export function fitBoxToView(b: Bounds, insets: Insets | null = null): void {
   const { w, h } = containerSize();
+  const def = defaultInsets(w);
   // 有 insets 时取景只使用顶部/底部卡片之间的可视区域
-  const availW = Math.max(160, w - (insets ? insets.L + insets.R : 110));
-  const availH = Math.max(160, h - (insets ? insets.T + insets.B : 98));
+  const frame = insets || def;
+  const availW = Math.max(160, w - (frame.L + frame.R));
+  const availH = Math.max(160, h - (frame.T + frame.B));
   const aspect = Math.max(0.8, availW / availH);
   let [x0, y0, x1, y1] = b;
   const bw = x1 - x0;

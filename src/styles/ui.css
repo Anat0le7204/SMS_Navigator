@@ -167,6 +167,13 @@ body.ui-modal-open {
   overflow-y: hidden;
 }
 
+/* 搜索建议浮层弹出并遮住抽屉头部时，隐藏被遮挡的头部按钮 / 拖拽条，避免不可见控件仍可聚焦 */
+.sheet-layer:has(.search-suggest-overlay) .sheet-grabber-btn,
+.sheet-layer:has(.search-suggest-overlay) .sheet-header-actions {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .sheet-fade-enter-active,
 .sheet-fade-leave-active {
   transition: opacity 0.22s ease;

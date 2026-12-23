@@ -8,11 +8,12 @@
 body.m-previewing .m-preview{display:block}
 body.m-previewing{overflow:hidden}
 body.m-previewing .app{display:block;height:100vh;height:100dvh;overflow:hidden}
-body.m-previewing .panel{display:none}
+body.m-previewing .desktop-planner,
+body.m-previewing .mobile-top-bar,
+body.m-previewing .bottom-dock{display:none}
 body.m-previewing .map-wrap{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;z-index:1}
-body.m-previewing .map-head,
+body.m-previewing .map-controls,
 body.m-previewing .legend,
-body.m-previewing .zoom,
 body.m-previewing .pick-hint{display:none}
 body.m-previewing .rail{
   left:10px;right:10px;top:calc(72px + var(--preview-safe-top));bottom:auto;

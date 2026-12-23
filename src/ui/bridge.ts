@@ -1,7 +1,8 @@
 import { reactive } from "vue";
-import type { CompassLifecycle } from "../js/types";
+import type { CompassLifecycle, RouteStepType } from "../js/types";
 
 export type SheetSnap = "collapsed" | "expanded";
+export type SearchTarget = "start" | "end";
 
 export type CompassUiSlice = {
   phase: CompassLifecycle;
@@ -10,12 +11,168 @@ export type CompassUiSlice = {
   supported: boolean;
 };
 
+export type EndpointView = {
+  key: string;
+  /** 地点完整显示文案（编号 + 名称，或校门 / 选点名称） */
+  label: string;
+  floor: string;
+  floorName: string;
+  building: string;
+  category: string;
+};
+
+export type SearchHitView = {
+  key: string;
+  title: string;
+  roomNo: string;
+  label: string;
+  meta: string;
+  floor: string;
+  floorName: string;
+  building: string;
+  category: string;
+  kind: "gate" | "class" | "room" | "place";
+};
+
+export type UnmappedHit = {
+  name: string;
+  num: string;
+};
+
+export type QuickGateView = {
+  key: string;
+  name: string;
+  floor: string;
+  floorName: string;
+  building: string;
+  note: string;
+};
+
+export type QuickClassView = {
+  key: string;
+  name: string;
+  roomNo: string;
+  floor: string;
+  floorName: string;
+  building: string;
+};
+
+export type QuickGradeView = {
+  grade: string;
+  classes: QuickClassView[];
+};
+
+export type QuickPlaceView = {
+  key: string;
+  name: string;
+  roomNo: string;
+  query: string;
+  floor: string;
+  floorName: string;
+  building: string;
+};
+
+export type RouteSummaryView = {
+  start: EndpointView;
+  end: EndpointView;
+  distanceNum: string;
+  distanceUnit: string;
+  minutes: number;
+  meta: string[];
+  floorBadges: Array<{ id: string; name: string } | null>;
+  floorsSummary: string;
+  stepsCount: number;
+  stairs: number;
+  lifts: number;
+  verticals: number;
+};
+
+export type RouteStepView = {
+  index: number;
+  type: RouteStepType;
+  icon: string;
+  text: string;
+  sub: string;
+  floor: string;
+  floorName: string;
+  dist: number | null;
+  distText: string;
+  isVertical: boolean;
+};
+
+export type RouteFloorGroupView = {
+  floor: string;
+  floorName: string;
+  extra: string;
+  distanceText: string;
+  steps: RouteStepView[];
+};
+
+export type RouteErrorView = {
+  type: "same" | "no-route";
+  title: string;
+  message: string;
+} | null;
+
+export type PlacePick =
+  | { kind: "hit"; key: string }
+  | { kind: "gate"; name: string }
+  | { kind: "class"; grade: string; roomNo: string }
+  | { kind: "common"; query: string };
+
+export type PlannerUiSlice = {
+  ready: boolean;
+  start: EndpointView | null;
+  end: EndpointView | null;
+  route: RouteSummaryView | null;
+  routeGroups: RouteFloorGroupView[];
+  routeError: RouteErrorView;
+  query: string;
+  hits: SearchHitView[];
+  unmapped: UnmappedHit[];
+  activeTarget: SearchTarget;
+  quickOpen: boolean;
+  desktopSuggestDismissed: boolean;
+  searchOpen: boolean;
+  searchSnap: SheetSnap;
+  mapPick: SearchTarget | null;
+  grade: string;
+  quickGates: QuickGateView[];
+  quickGrades: QuickGradeView[];
+  quickPlaces: QuickPlaceView[];
+  previewOpen: boolean;
+};
+
 export type UiSliceState = {
   settingsOpen: boolean;
   settingsSnap: SheetSnap;
   compass: CompassUiSlice;
   teachingLift: boolean;
+  planner: PlannerUiSlice;
 };
+
+const emptyPlanner = (): PlannerUiSlice => ({
+  ready: false,
+  start: null,
+  end: null,
+  route: null,
+  routeGroups: [],
+  routeError: null,
+  query: "",
+  hits: [],
+  unmapped: [],
+  activeTarget: "start",
+  quickOpen: false,
+  desktopSuggestDismissed: false,
+  searchOpen: false,
+  searchSnap: "expanded",
+  mapPick: null,
+  grade: "高一",
+  quickGates: [],
+  quickGrades: [],
+  quickPlaces: [],
+  previewOpen: false
+});
 
 /**
  * 仅 UI 表面使用的 Vue 响应式切片；旧算法 / 地图 / 指南针状态仍保持非响应式，
@@ -30,12 +187,28 @@ export const uiState = reactive<UiSliceState>({
     enabled: false,
     supported: false
   },
-  teachingLift: false
+  teachingLift: false,
+  planner: emptyPlanner()
 });
 
 export type UiBridgeActions = {
   toggleCompass: () => void;
   setTeachingLift: (on: boolean) => void;
+  openSearchSheet: (target?: SearchTarget) => void;
+  closeSearchSheet: () => void;
+  setSearchSnap: (snap: SheetSnap) => void;
+  setSearchTarget: (target: SearchTarget) => void;
+  setSearchQuery: (value: string) => void;
+  clearSearchQuery: () => void;
+  dismissSearchSuggestions: () => void;
+  closeSearchQuick: () => void;
+  openSearchQuick: () => void;
+  setGrade: (grade: string) => void;
+  choosePlace: (pick: PlacePick) => void;
+  swapEndpoints: () => void;
+  startMapPick: (target: SearchTarget) => void;
+  focusRouteStep: (index: number) => void;
+  startNavigation: () => void;
 };
 
 const actions: Partial<UiBridgeActions> = {};
@@ -52,6 +225,66 @@ export function setTeachingLiftFromUi(on: boolean): void {
   actions.setTeachingLift?.(on);
 }
 
+export function openSearchSheetFromUi(target?: SearchTarget): void {
+  actions.openSearchSheet?.(target);
+}
+
+export function closeSearchSheetFromUi(): void {
+  actions.closeSearchSheet?.();
+}
+
+export function setSearchSnapFromUi(snap: SheetSnap): void {
+  actions.setSearchSnap?.(snap);
+}
+
+export function setSearchTargetFromUi(target: SearchTarget): void {
+  actions.setSearchTarget?.(target);
+}
+
+export function setSearchQueryFromUi(value: string): void {
+  actions.setSearchQuery?.(value);
+}
+
+export function clearSearchQueryFromUi(): void {
+  actions.clearSearchQuery?.();
+}
+
+export function dismissSearchSuggestionsFromUi(): void {
+  actions.dismissSearchSuggestions?.();
+}
+
+export function closeSearchQuickFromUi(): void {
+  actions.closeSearchQuick?.();
+}
+
+export function openSearchQuickFromUi(): void {
+  actions.openSearchQuick?.();
+}
+
+export function setSearchGradeFromUi(grade: string): void {
+  actions.setGrade?.(grade);
+}
+
+export function choosePlaceFromUi(pick: PlacePick): void {
+  actions.choosePlace?.(pick);
+}
+
+export function swapEndpointsFromUi(): void {
+  actions.swapEndpoints?.();
+}
+
+export function startMapPickFromUi(target: SearchTarget): void {
+  actions.startMapPick?.(target);
+}
+
+export function focusRouteStepFromUi(index: number): void {
+  actions.focusRouteStep?.(index);
+}
+
+export function startNavigationFromUi(): void {
+  actions.startNavigation?.();
+}
+
 export function syncCompassUi(slice: CompassUiSlice): void {
   uiState.compass.phase = slice.phase;
   uiState.compass.reason = slice.reason;
@@ -61,6 +294,14 @@ export function syncCompassUi(slice: CompassUiSlice): void {
 
 export function syncTeachingLiftUi(on: boolean): void {
   uiState.teachingLift = !!on;
+}
+
+export function syncPlannerUi(patch: Partial<PlannerUiSlice>): void {
+  Object.assign(uiState.planner, patch);
+}
+
+export function syncPreviewOpenUi(open: boolean): void {
+  uiState.planner.previewOpen = !!open;
 }
 
 export function openSettings(opener?: HTMLElement | null): void {

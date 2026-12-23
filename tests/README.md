@@ -48,14 +48,16 @@ BASE_URL=http://127.0.0.1:4180/ npm run test:e2e
 | `BASE_URL` | `http://127.0.0.1:4180/` | 被测应用地址；设置后不再自动构建/启动预览（可指向任意静态服务器） |
 | `PORT` | `4180` | 自动 `vite preview` 使用的端口 |
 | `SCREENSHOT_DIR` | `artifacts/legacy-baseline` | 参考截图输出目录（仅人工对照，不做像素比较） |
-| `SETTINGS_SCREENSHOT_DIR` | `artifacts/settings-baseline` | Settings 新表面视觉基线截图输出目录 |
+| `SETTINGS_SCREENSHOT_DIR` | `artifacts/settings-baseline` | Settings 表面视觉基线截图输出目录 |
+| `PLANNER_SEARCH_SCREENSHOT_DIR` | `artifacts/planner-search` | Planner / Search 新表面视觉基线截图输出目录（仅录制基线，不做像素 diff） |
 
 ## 测试文件
 
 | 文件 | 覆盖范围 |
 |---|---|
-| `desktop.spec.ts` | 默认路线与摘要、同起终点提示、搜索/校门/班级/键盘/未映射房间、地图点选、楼层切换与取景、导航步骤/键盘/完成/退出、Settings 开关与偏好持久化 |
-| `mobile.spec.ts` | 手机首页搜索、路线预览摘要、详情展开/收起/拖拽、步骤点击、交换/返回/改点、移动导航与退出回预览 |
+| `desktop.spec.ts` | 默认路线与摘要、同起终点提示、搜索/校门/班级/键盘/未映射房间、地图点选、楼层切换与取景、导航步骤/键盘/完成/退出、Settings 开关与偏好持久化（桌面规划卡新表面） |
+| `mobile.spec.ts` | 手机首页底部起终点卡片与搜索抽屉、路线预览摘要、详情展开/收起/拖拽、步骤点击、交换/返回/改点、移动导航与退出回预览 |
+| `planner-search.spec.ts` | DesktopPlanner / SearchPanel 新表面：桌面内联建议与快捷推荐、手机首页布局（无顶部搜索栏、楼层与设置同排）、搜索抽屉折叠规则、上方建议浮层、选完一端恢复展开、Esc 焦点恢复、常用地点/交换、地图点选与错误态，以及 `artifacts/planner-search/` 截图基线 |
 | `settings.spec.ts` | Settings 桌面 Reka Dialog / 手机共享底部抽屉：内容、无 PDR 文案、开关状态映射、焦点陷阱与恢复、Esc、遮罩、展开/折叠、Pointer Events 拖拽与视觉截图 |
 | `compass.spec.ts` | `?compass=sim/denied/unsupported/prompt/check` 指南针状态、导航旋转与文字正立、`szzx.compass` 偏好读写 |
 | `reference-screenshots.spec.ts` | 录制桌面/手机参考截图到 `artifacts/`（无像素断言） |

@@ -2,15 +2,12 @@
 .nav-layer{position:fixed;inset:0;z-index:40;pointer-events:none;display:none}
 body.navigating .nav-layer{display:block}
 body.navigating .app{display:block;height:100vh;overflow:hidden}
-body.navigating .panel{display:none}
+body.navigating .desktop-planner,
+body.navigating .mobile-top-bar,
+body.navigating .bottom-dock{display:none}
 body.navigating .map-wrap{position:fixed;inset:0;height:100vh;width:100vw;z-index:1}
 body.navigating .rail,
 body.navigating .legend{display:none}
-body.navigating .map-head{display:flex;left:auto;right:18px;top:16px;width:auto}
-body.navigating #fitFloor,
-body.navigating #fitRoute{display:none}
-body.navigating .compass-btn:not(.on):not(.disabled){background:rgba(255,255,255,.97)}
-body.navigating .zoom{right:18px;bottom:190px}
 body.navigating .toast{bottom:190px}
 
 /* 顶部指令条 */
@@ -75,10 +72,6 @@ body.navigating .toast{bottom:190px}
 .nav-btn.primary:hover{color:#fff}
 .nav-btn svg{width:15px;height:15px}
 
-@media (max-width:1200px) and (min-width:761px){
-  body.navigating .map-head{top:112px}
-}
-
 @media (max-width:760px){
   .nav-banner{top:10px;width:calc(100vw - 20px);padding:10px 12px;border-radius:14px;
     grid-template-columns:48px 1fr;grid-template-areas:"arrow copy" "side side";gap:8px 10px}
@@ -89,8 +82,6 @@ body.navigating .toast{bottom:190px}
   .nav-text{font-size:16px;white-space:normal}
   .nav-meta{margin-top:6px}
   .nav-close{height:30px;padding:0 8px;font-size:11px}
-  body.navigating .map-head{top:112px;right:10px}
-  body.navigating .compass-btn .btn-label{display:inline}
   .nav-dock{width:calc(100vw - 20px);bottom:10px;grid-template-columns:96px 1fr;
     padding:10px;gap:10px;border-radius:14px}
   .nav-thumb{height:80px}
@@ -98,6 +89,5 @@ body.navigating .toast{bottom:190px}
   .nav-hint{display:none}
   .nav-actions{grid-column:1/-1;width:100%}
   .nav-btn{flex:1;height:40px}
-  body.navigating .zoom{display:none}
   body.navigating .toast{bottom:200px}
 }

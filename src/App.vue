@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted } from "vue";
 import LegacySurface from "./ui/LegacySurface.vue";
+import PlannerSurface from "./ui/PlannerSurface.vue";
 import SettingsSurface from "./ui/SettingsSurface.vue";
 import { openSettings } from "./ui/bridge";
 
@@ -23,6 +24,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <LegacySurface />
-  <SettingsSurface />
+  <div class="app-shell">
+    <LegacySurface />
+    <PlannerSurface />
+    <SettingsSurface />
+  </div>
 </template>

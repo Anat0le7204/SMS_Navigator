@@ -326,11 +326,6 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-/* 点击摘要卡里的“开始导航” */
-$("summary").addEventListener("click", (e) => {
-  if (e.target instanceof Element && e.target.closest("[data-start-nav]")) startNavigation();
-});
-
 const navWindow = window as unknown as { __navStatus?: () => NavStatus };
 navWindow.__navStatus = () => ({
   active: state.nav.active,

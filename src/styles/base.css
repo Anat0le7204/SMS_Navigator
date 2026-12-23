@@ -1,25 +1,115 @@
-:root{
-  color-scheme:light;
-  --bg:#f3f5f8; --panel:#ffffff; --line:#e6e9ef; --line-soft:#eef1f5;
-  --text:#111827; --muted:#6b7280; --faint:#9aa3af;
-  --brand:#0f766e; --brand-2:#0d9488; --brand-soft:#e8f5f2;
-  --route:#2563eb; --start:#10b981; --end:#ef4444;
-  --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);
-  --preview-safe-top:env(safe-area-inset-top);
+:root {
+  color-scheme: light;
+  --bg: var(--color-canvas);
+  --panel: var(--color-surface);
+  --line: var(--color-line);
+  --line-soft: var(--color-line-soft);
+  --text: var(--color-ink);
+  --muted: var(--color-ink-muted);
+  --faint: var(--color-ink-faint);
+  --brand: var(--color-brand-600);
+  --brand-2: var(--color-brand-500);
+  --brand-soft: var(--color-brand-50);
+  --route: var(--color-route);
+  --start: var(--color-start);
+  --end: var(--color-end);
+  --shadow: var(--shadow-card);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --preview-safe-top: env(safe-area-inset-top, 0px);
 }
-/* 微信内已由客户端预留状态栏高度，不再重复叠加 */
-body.wechat{--preview-safe-top:0px}
-*{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--text);
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
-  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-button{font-family:inherit}
-.app{display:flex;height:100vh;overflow:hidden}
 
-@media (max-width:980px){
-  .app{flex-direction:column;height:auto;min-height:100vh}
+/* 微信内已由客户端预留状态栏高度，不再重复叠加 */
+body.wechat {
+  --preview-safe-top: 0px;
+  --safe-top: 0px;
 }
-@media (min-width:981px){
-  .app{padding:0;gap:0;position:relative}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2.5px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+
+.search-input:focus-visible {
+  outline: none;
+}
+
+.app-shell {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+  }
 }

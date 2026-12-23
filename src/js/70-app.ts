@@ -1,44 +1,207 @@
-/* ============================== 计算路线 ============================== */
+/* ============================== 应用编排 / 路线计算 / 搜索桥接 ============================== */
 import {
   $,
   FLOOR_BY_ID,
   FLOOR_INDEX,
+  fmtM,
+  mapEl,
   N,
   NODE_POI,
   NODES,
-  endInput,
-  mapEl,
   noRouteEl,
   pickHint,
   POIS,
-  startInput,
   state,
-  suggestEl,
   toast,
   UNIT
 } from "./00-data";
+import { CLASS_GRADE_ORDER, CLASS_ROOMS } from "./05-rooms";
 import { renderFloor } from "./10-floorplan";
 import { compassRotationDeg, initCompass } from "./15-compass";
-import { registerUiBridgeActions, syncTeachingLiftUi } from "../ui/bridge";
+import { registerUiBridgeActions, syncPlannerUi, syncTeachingLiftUi } from "../ui/bridge";
 import { applyView, containerSize, fitFloor, fitRoute, invalidateViewport, zoomAt } from "./20-view";
 import { buildRoute, dijkstra } from "./30-router";
 import { renderRoute } from "./40-route-render";
-import { poiLabel, renderRail, renderSummary, searchPois, setupInput, updateRailDots } from "./50-ui";
+import {
+  floorBuildings,
+  focusStep,
+  renderRail,
+  routeDistance,
+  routeMetaItems,
+  routeMinutes,
+  updateRailDots
+} from "./50-ui";
 import { closePreview, isPhoneLayout, openPreview } from "./55-preview";
 import { exitNavigation, fitStepNav, startNavigation } from "./60-navigation";
-import type { PickField, Poi, Point, SearchPoi } from "./types";
+import {
+  endpointView,
+  getQuickGates,
+  getQuickGrades,
+  getQuickPlaces,
+  hitView,
+  poiKey,
+  poiLabel,
+  searchPois,
+  unmappedViews
+} from "./45-search";
+import type {
+  PlacePick,
+  RouteErrorView,
+  RouteFloorGroupView,
+  RouteStepView,
+  RouteSummaryView,
+  SearchTarget,
+  SheetSnap
+} from "../ui/bridge";
+import type { PickField, Poi, Point, Route, SearchPoi } from "./types";
 
+/* ---------------- 搜索 UI 状态（非响应式，显式同步到 bridge） ---------------- */
+const plannerUi: {
+  activeTarget: SearchTarget;
+  query: string;
+  quickOpen: boolean;
+  desktopSuggestDismissed: boolean;
+  searchOpen: boolean;
+  searchSnap: SheetSnap;
+  grade: string;
+} = {
+  activeTarget: "start",
+  query: "",
+  quickOpen: false,
+  desktopSuggestDismissed: false,
+  searchOpen: false,
+  searchSnap: "expanded",
+  grade: CLASS_GRADE_ORDER[0] ?? "高一"
+};
+
+let searchHits: Poi[] = [];
+let searchUnmapped: ReturnType<typeof unmappedViews> = [];
+let currentError: RouteErrorView = null;
+
+function syncSearchUi(): void {
+  syncPlannerUi({
+    query: plannerUi.query,
+    hits: searchHits.map(hitView),
+    unmapped: searchUnmapped,
+    activeTarget: plannerUi.activeTarget,
+    quickOpen: plannerUi.quickOpen,
+    desktopSuggestDismissed: plannerUi.desktopSuggestDismissed,
+    searchOpen: plannerUi.searchOpen,
+    searchSnap: plannerUi.searchSnap,
+    mapPick: state.pick,
+    grade: plannerUi.grade
+  });
+}
+
+function buildRouteSummary(r: Route): RouteSummaryView {
+  const d = routeDistance(r);
+  const shownFloors: Array<string | null> =
+    r.floors.length > 5 ? [r.floors[0], null, r.floors[r.floors.length - 1]] : r.floors;
+  const floorBadges = shownFloors.map((fid) => {
+    if (!fid) return null;
+    const f = FLOOR_BY_ID.get(fid);
+    return f ? { id: f.id, name: f.name } : null;
+  });
+  return {
+    start: endpointView(r.startPoi) ??
+      endpointView(state.start) ?? {
+        key: "",
+        label: r.startPoi.n,
+        floor: r.startPoi.f,
+        floorName: FLOOR_BY_ID.get(r.startPoi.f)?.name || r.startPoi.f,
+        building: r.startPoi.b || "",
+        category: r.startPoi.t || ""
+      },
+    end: endpointView(r.endPoi) ??
+      endpointView(state.end) ?? {
+        key: "",
+        label: r.endPoi.n,
+        floor: r.endPoi.f,
+        floorName: FLOOR_BY_ID.get(r.endPoi.f)?.name || r.endPoi.f,
+        building: r.endPoi.b || "",
+        category: r.endPoi.t || ""
+      },
+    distanceNum: d.num,
+    distanceUnit: d.unit,
+    minutes: routeMinutes(r),
+    meta: routeMetaItems(r),
+    floorBadges,
+    floorsSummary: r.floors.map((fid) => FLOOR_BY_ID.get(fid)?.name || fid).join(" → "),
+    stepsCount: r.steps.length,
+    stairs: r.stairs,
+    lifts: r.lifts,
+    verticals: r.steps.filter((st) => st.type === "vertical").length
+  };
+}
+
+function buildRouteGroups(r: Route): RouteFloorGroupView[] {
+  const raw: Array<{ floor: string; items: Array<{ st: Route["steps"][number]; index: number }> }> = [];
+  r.steps.forEach((st, index) => {
+    let group = raw[raw.length - 1];
+    if (!group || group.floor !== st.floor) {
+      group = { floor: st.floor, items: [] };
+      raw.push(group);
+    }
+    group.items.push({ st, index });
+  });
+  const groups: RouteFloorGroupView[] = [];
+  for (const g of raw) {
+    const f = FLOOR_BY_ID.get(g.floor);
+    if (!f) continue;
+    const building = f.id === "L1" || f.id === "ground" || f.id === "B1" ? "" : floorBuildings(f);
+    const extra = f.id === "L1" ? "校园地面层" : building || f.note || "";
+    const distSum = g.items.reduce((sum, it) => sum + (it.st.dist || 0), 0);
+    const steps: RouteStepView[] = g.items.map(({ st, index }) => {
+      let distText = "";
+      if (st.dist != null) distText = `${Math.max(1, Math.round(st.dist))} 米`;
+      else if (st.type === "vertical") distText = "换层";
+      else if (st.type === "entry") distText = "出入";
+      return {
+        index,
+        type: st.type,
+        icon: st.icon,
+        text: st.text,
+        sub: st.sub || "",
+        floor: st.floor,
+        floorName: st.floorName,
+        dist: st.dist,
+        distText,
+        isVertical: st.type === "vertical"
+      };
+    });
+    groups.push({
+      floor: f.id,
+      floorName: f.name,
+      extra,
+      distanceText: distSum >= 1 ? fmtM(distSum) : "",
+      steps
+    });
+  }
+  return groups;
+}
+
+function syncRouteUi(): void {
+  syncPlannerUi({
+    start: endpointView(state.start),
+    end: endpointView(state.end),
+    route: state.route ? buildRouteSummary(state.route) : null,
+    routeGroups: state.route ? buildRouteGroups(state.route) : [],
+    routeError: currentError
+  });
+}
+
+/* ============================== 计算路线 ============================== */
 export function computeRoute(): void {
   noRouteEl.classList.remove("show");
   if (state.nav.active) exitNavigation(true);
-  const wasPreview = state.preview.open;
   const start = state.start;
   const end = state.end;
   if (!start || !end) {
     state.route = null;
     state.activeStep = -1;
+    currentError = null;
     closePreview(true);
-    renderSummary();
+    syncRouteUi();
     renderRoute();
     renderRail();
     return;
@@ -46,20 +209,32 @@ export function computeRoute(): void {
   if (start.i === end.i) {
     state.route = null;
     state.activeStep = -1;
+    currentError = {
+      type: "same",
+      title: "起点和终点相同",
+      message: "请更换其中一个地点后重新规划。"
+    };
     closePreview(true);
-    renderSummary();
     renderRoute();
     updateRailDots();
+    syncRouteUi();
+    syncSearchUi();
     toast("起点和终点相同，请更换其中一个");
     return;
   }
   const res = dijkstra(start.i, end.i, state.useTeachingLift);
   if (!res) {
     state.route = null;
+    currentError = {
+      type: "no-route",
+      title: "暂未找到可行路线",
+      message: state.useTeachingLift ? "两地之间暂无可达路线。" : "楼梯方案不可达，可尝试开启教学楼电梯。"
+    };
     closePreview(true);
-    renderSummary();
     renderRoute();
     updateRailDots();
+    syncRouteUi();
+    syncSearchUi();
     noRouteEl.classList.add("show");
     setTimeout(() => noRouteEl.classList.remove("show"), 3200);
     toast(state.useTeachingLift ? "两地之间暂无可达路线" : "楼梯方案不可达，可尝试开启教学楼电梯");
@@ -68,14 +243,16 @@ export function computeRoute(): void {
   state.route = buildRoute(res, start, end);
   state.activeStep = -1;
   state.floor = state.route.floors[0];
-  renderSummary();
+  currentError = null;
   renderFloor();
   renderRoute();
   renderRail();
-  // 手机端默认停留在首页；只有从路线预览里重新算路时才保持预览（桌面端不启用）
-  if (isPhoneLayout() && wasPreview) {
+  syncRouteUi();
+  if (isPhoneLayout()) {
+    // 06 过渡衔接：手机端路线结果继续复用尚未迁移的移动预览表面（07 将替换为新的摘要 / 详情抽屉）
     openPreview({ fit: true });
   } else {
+    if (state.preview.open) closePreview(true);
     fitRoute();
   }
 }
@@ -84,14 +261,17 @@ export function computeRoute(): void {
 export function setPick(which: PickField | null): void {
   state.pick = which;
   mapEl.classList.toggle("picking", !!which);
-  $("pickStart").classList.toggle("on", which === "start");
-  $("pickEnd").classList.toggle("on", which === "end");
-  pickHint.textContent = which === "start" ? "点击地图选择起点" : "点击地图选择终点";
-  pickHint.classList.toggle("show", !!which);
   if (which) {
-    const input = which === "start" ? startInput : endInput;
-    input.focus();
-    suggestEl.classList.remove("show");
+    pickHint.textContent = which === "start" ? "点击地图选择起点" : "点击地图选择终点";
+    pickHint.classList.toggle("show", true);
+  } else {
+    pickHint.classList.remove("show");
+  }
+  syncPlannerUi({ mapPick: state.pick });
+  if (which) {
+    plannerUi.query = "";
+    searchHits = [];
+    searchUnmapped = [];
   }
 }
 
@@ -113,6 +293,8 @@ export function screenToMap(clientX: number, clientY: number): Point {
 }
 
 export function handlePick(e: MouseEvent): void {
+  const pickTarget = state.pick;
+  if (!pickTarget) return;
   const [x, y] = screenToMap(e.clientX, e.clientY);
   const fi = FLOOR_INDEX.get(state.floor);
   if (fi === undefined) return;
@@ -154,15 +336,34 @@ export function handlePick(e: MouseEvent): void {
     t: poi ? poi.t : "地图选点",
     b: n[5] || ""
   };
-  if (state.pick === "start") {
+  if (pickTarget === "start") {
     state.start = p;
-    startInput.value = p.n;
   } else {
     state.end = p;
-    endInput.value = p.n;
   }
   setPick(null);
-  computeRoute();
+  plannerUi.query = "";
+  searchHits = [];
+  searchUnmapped = [];
+  plannerUi.desktopSuggestDismissed = false;
+  const otherFilled = pickTarget === "start" ? Boolean(state.end) : Boolean(state.start);
+  if (!otherFilled) {
+    plannerUi.activeTarget = pickTarget === "start" ? "end" : "start";
+    plannerUi.quickOpen = !isPhoneLayout();
+    if (isPhoneLayout()) {
+      plannerUi.searchSnap = "expanded";
+      plannerUi.searchOpen = true;
+    } else {
+      plannerUi.searchOpen = false;
+    }
+    computeRoute();
+  } else {
+    plannerUi.activeTarget = "start";
+    plannerUi.quickOpen = false;
+    plannerUi.searchOpen = false;
+    computeRoute();
+  }
+  syncSearchUi();
 }
 
 /* ============================== 教学楼电梯偏好 ============================== */
@@ -193,18 +394,218 @@ function setTeachingLift(on: boolean): void {
   if (state.start && state.end) computeRoute();
 }
 
-/* ============================== 事件绑定 ============================== */
-$("pickStart").addEventListener("click", () => setPick(state.pick === "start" ? null : "start"));
-$("pickEnd").addEventListener("click", () => setPick(state.pick === "end" ? null : "end"));
-$("swapBtn").addEventListener("click", () => {
-  const s = state.start,
-    e = state.end;
-  state.start = e;
+/* ============================== Planner / Search 动作 ============================== */
+function openSearchSheet(target?: SearchTarget): void {
+  if (state.pick) setPick(null);
+  plannerUi.activeTarget = target ?? (!state.start ? "start" : !state.end ? "end" : "end");
+  plannerUi.query = "";
+  searchHits = [];
+  searchUnmapped = [];
+  plannerUi.desktopSuggestDismissed = false;
+  plannerUi.quickOpen = false;
+  plannerUi.searchSnap = "expanded";
+  plannerUi.searchOpen = true;
+  syncSearchUi();
+}
+
+function closeSearchSheet(): void {
+  plannerUi.searchOpen = false;
+  plannerUi.query = "";
+  searchHits = [];
+  searchUnmapped = [];
+  plannerUi.desktopSuggestDismissed = false;
+  plannerUi.quickOpen = false;
+  plannerUi.searchSnap = "expanded";
+  syncSearchUi();
+}
+
+function setSearchSnap(snap: SheetSnap): void {
+  plannerUi.searchSnap = snap;
+  syncSearchUi();
+}
+
+function setSearchTarget(target: SearchTarget): void {
+  plannerUi.activeTarget = target;
+  plannerUi.query = "";
+  searchHits = [];
+  searchUnmapped = [];
+  plannerUi.desktopSuggestDismissed = false;
+  plannerUi.quickOpen = true;
+  syncSearchUi();
+}
+
+function setSearchQuery(value: string): void {
+  plannerUi.query = value;
+  plannerUi.desktopSuggestDismissed = false;
+  plannerUi.quickOpen = true;
+  const active = plannerUi.activeTarget;
+  const current = active === "start" ? state.start : state.end;
+  if (current && current.n !== value && poiLabel(current) !== value) {
+    if (active === "start") state.start = null;
+    else state.end = null;
+    computeRoute();
+  }
+  if (value.trim()) {
+    searchHits = searchPois(value);
+    searchUnmapped = searchHits.length ? [] : unmappedViews(value);
+  } else {
+    searchHits = [];
+    searchUnmapped = [];
+    computeRoute();
+  }
+  syncSearchUi();
+}
+
+function clearSearchQuery(): void {
+  plannerUi.query = "";
+  searchHits = [];
+  searchUnmapped = [];
+  plannerUi.desktopSuggestDismissed = false;
+  syncSearchUi();
+}
+
+function dismissSearchSuggestions(): void {
+  plannerUi.desktopSuggestDismissed = true;
+  syncSearchUi();
+}
+
+function openSearchQuick(): void {
+  if (plannerUi.query.trim()) {
+    plannerUi.desktopSuggestDismissed = false;
+    syncSearchUi();
+    return;
+  }
+  plannerUi.quickOpen = true;
+  plannerUi.desktopSuggestDismissed = false;
+  syncSearchUi();
+}
+
+function closeSearchQuick(): void {
+  plannerUi.quickOpen = false;
+  syncSearchUi();
+}
+
+function setGrade(grade: string): void {
+  if (!CLASS_GRADE_ORDER.includes(grade)) return;
+  plannerUi.grade = grade;
+  syncSearchUi();
+}
+
+function choosePoi(p: Poi | undefined): void {
+  if (!p) return;
+  const target = plannerUi.activeTarget;
+  if (target === "start") state.start = p;
+  else state.end = p;
+  plannerUi.query = "";
+  searchHits = [];
+  searchUnmapped = [];
+  plannerUi.desktopSuggestDismissed = false;
+  const otherFilled = target === "start" ? Boolean(state.end) : Boolean(state.start);
+  if (!otherFilled) {
+    plannerUi.activeTarget = target === "start" ? "end" : "start";
+    plannerUi.quickOpen = true;
+    if (plannerUi.searchOpen) plannerUi.searchSnap = "expanded";
+    computeRoute();
+  } else {
+    plannerUi.activeTarget = "start";
+    plannerUi.quickOpen = false;
+    plannerUi.searchOpen = false;
+    plannerUi.searchSnap = "expanded";
+    computeRoute();
+  }
+  syncSearchUi();
+}
+
+function choosePlace(pick: PlacePick): void {
+  let p: Poi | undefined;
+  switch (pick.kind) {
+    case "hit":
+      p = searchHits.find((hit) => poiKey(hit) === pick.key);
+      break;
+    case "gate":
+      p = POIS.find((poi) => poi.n === pick.name);
+      break;
+    case "class": {
+      const cls = (CLASS_ROOMS[pick.grade] || []).find((item) => item.num === pick.roomNo);
+      p = cls?.poi;
+      break;
+    }
+    case "common":
+      p = searchPois(pick.query, 1)[0];
+      break;
+  }
+  choosePoi(p);
+}
+
+function swapEndpoints(): void {
+  if (!state.start && !state.end) return;
+  const s = state.start;
+  state.start = state.end;
   state.end = s;
-  startInput.value = e ? poiLabel(e) : "";
-  endInput.value = s ? poiLabel(s) : "";
-  computeRoute();
-});
+  plannerUi.query = "";
+  searchHits = [];
+  searchUnmapped = [];
+  plannerUi.desktopSuggestDismissed = false;
+  if (state.preview.open) {
+    computeRoute();
+  } else {
+    const both = Boolean(state.start && state.end);
+    if (!both) {
+      plannerUi.activeTarget = !state.start ? "start" : "end";
+      plannerUi.quickOpen = true;
+      if (plannerUi.searchOpen) plannerUi.searchSnap = "expanded";
+    } else {
+      plannerUi.activeTarget = "start";
+      plannerUi.quickOpen = false;
+      plannerUi.searchOpen = false;
+      plannerUi.searchSnap = "expanded";
+    }
+    computeRoute();
+  }
+  syncSearchUi();
+}
+
+function startMapPick(target: SearchTarget): void {
+  if (state.pick === target) {
+    setPick(null);
+    return;
+  }
+  setPick(target);
+  plannerUi.activeTarget = target;
+  plannerUi.query = "";
+  searchHits = [];
+  searchUnmapped = [];
+  plannerUi.desktopSuggestDismissed = false;
+  plannerUi.quickOpen = false;
+  if (plannerUi.searchOpen) {
+    plannerUi.searchOpen = false;
+    plannerUi.searchSnap = "expanded";
+  }
+  syncSearchUi();
+}
+
+function registerPlannerBridgeActions(): void {
+  registerUiBridgeActions({
+    setTeachingLift,
+    openSearchSheet,
+    closeSearchSheet,
+    setSearchSnap,
+    setSearchTarget,
+    setSearchQuery,
+    clearSearchQuery,
+    dismissSearchSuggestions,
+    closeSearchQuick,
+    openSearchQuick,
+    setGrade,
+    choosePlace,
+    swapEndpoints,
+    startMapPick,
+    focusRouteStep: (index: number) => focusStep(index),
+    startNavigation
+  });
+}
+
+/* ============================== 事件绑定 ============================== */
 $("zoomIn").addEventListener("click", () => zoomAt(1.35));
 $("zoomOut").addEventListener("click", () => zoomAt(1 / 1.35));
 $("zoomFit").addEventListener("click", () => fitRoute());
@@ -234,15 +635,20 @@ function findPoi(name: string, floor?: string): SearchPoi | null {
 export function init(): void {
   state.useTeachingLift = loadTeachingLiftPref();
   syncTeachingLiftUi(state.useTeachingLift);
-  registerUiBridgeActions({ setTeachingLift });
-  setupInput(startInput, "start");
-  setupInput(endInput, "end");
+  registerPlannerBridgeActions();
   initCompass();
   renderRail();
   state.floor = "L1";
   renderFloor();
   fitFloor("L1");
   updateRailDots();
+  syncPlannerUi({
+    ready: true,
+    quickGates: getQuickGates(),
+    quickGrades: getQuickGrades(),
+    quickPlaces: getQuickPlaces(),
+    grade: plannerUi.grade
+  });
 
   const params = new URLSearchParams(location.search);
   const qf = params.get("f");
@@ -282,8 +688,8 @@ export function init(): void {
       state.end = p;
     }
   }
-  startInput.value = state.start ? poiLabel(state.start) : "";
-  endInput.value = state.end ? poiLabel(state.end) : "";
+  syncRouteUi();
+  syncSearchUi();
   if (state.start && state.end) computeRoute();
   // 调试：?nav=1 直接进入导航模式（便于自动化测试与真机截图）
   if (params.get("nav") === "1" && state.route) startNavigation();

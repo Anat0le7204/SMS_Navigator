@@ -213,7 +213,9 @@ function onWindowKeydown(event: KeyboardEvent): void {
   if (isDesktop.value || event.key !== "Tab") return;
   const panel = panelEl.value;
   if (!panel) return;
-  const items = getFocusable(panel);
+  // 搜索建议浮层会 Teleport 到 .sheet-layer 下（与抽屉同级），焦点范围需要包含浮层按钮
+  const scope = layerEl.value ?? panel;
+  const items = getFocusable(scope);
   if (items.length === 0) {
     event.preventDefault();
     panel.focus({ preventScroll: true });
@@ -222,7 +224,7 @@ function onWindowKeydown(event: KeyboardEvent): void {
   const first = items[0]!;
   const last = items[items.length - 1]!;
   const active = document.activeElement as HTMLElement | null;
-  const inside = Boolean(active && panel.contains(active));
+  const inside = Boolean(active && scope.contains(active));
   if (event.shiftKey) {
     if (!inside || active === first || active === panel) {
       event.preventDefault();
