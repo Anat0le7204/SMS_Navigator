@@ -1,0 +1,13 @@
+{
+  "name": "sms-navigator",
+  "private": true,
+  "version": "0.0.0",
+  "description": "深圳中学室内导航 · 旧版行为基线与后续迁移的 Playwright 测试配置",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

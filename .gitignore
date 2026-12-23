@@ -17,8 +17,11 @@ node_modules/
 npm-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+test-results/
+playwright-report/
 
 # ---- 临时文件与测试截图 ----
+artifacts/
 qa-*.png
 shot*.png
 final-*.png
