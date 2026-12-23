@@ -4,9 +4,7 @@ import { Switch as VanSwitch } from "vant";
 import { SwitchRoot, SwitchThumb } from "reka-ui";
 import { Building2, Compass, ExternalLink, FolderGit2, MessageSquare, Ruler } from "@lucide/vue";
 import { setTeachingLiftFromUi, toggleCompassFromUi, uiState } from "./bridge";
-
-const repoUrl = "https://github.com/Anat0le7204/SMS_Navigator";
-const feedbackUrl = "https://v.wjx.cn/vm/euhnZf9.aspx";
+import { FEEDBACK_URL, REPO_URL } from "../config/links";
 
 const compassStatus = computed(() => {
   const c = uiState.compass;
@@ -130,7 +128,7 @@ function onElevatorKeydown(): void {
     <section class="settings-section" aria-labelledby="settings-links-title">
       <h3 id="settings-links-title" class="settings-section-title">帮助与反馈</h3>
       <div class="settings-links">
-        <a class="settings-link" :href="feedbackUrl" target="_blank" rel="noopener noreferrer" title="打开反馈问卷">
+        <a class="settings-link" :href="FEEDBACK_URL" target="_blank" rel="noopener noreferrer" title="打开反馈问卷">
           <span class="setting-icon" aria-hidden="true"><MessageSquare :size="18" /></span>
           <span class="settings-link-copy">
             <span class="settings-link-title">反馈问题</span>
@@ -140,7 +138,7 @@ function onElevatorKeydown(): void {
         </a>
         <a
           class="settings-link"
-          :href="repoUrl"
+          :href="REPO_URL"
           target="_blank"
           rel="noopener noreferrer"
           title="在 GitHub 上查看项目仓库"

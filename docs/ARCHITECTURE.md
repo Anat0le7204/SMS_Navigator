@@ -63,7 +63,7 @@ index.html                      根目录 Vite 入口页
 
 ### PlannerSurface
 
-通过 `matchMedia("(min-width: 981px)")` 在桌面与手机布局间切换：
+通过 `src/ui/viewport.ts` 的 `useDesktopViewport()` 在桌面与手机布局间切换；桌面/手机边界（981/980px）唯一定义在 `src/shared/viewport.ts`，Vue 表面与命令式地图模块均从该模块导入，禁止在各文件散落 980/981 字面量（由 `npm run check:consistency` 检查）：
 
 - **桌面**：`DesktopPlanner.vue` 渲染左侧悬浮规划卡片，包含 `SearchPanel`（桌面内联建议与快捷推荐）、`RouteSummaryContent`、`RouteSteps` 以及无路线时的电梯操作入口。
 - **手机**：`MobileTopBar.vue` 提供路线入口 pill 与设置按钮；`.bottom-dock` 按状态渲染 `MobileHomeCard`、`RoutePreviewCard` 或 `RouteErrorCard`。
@@ -83,6 +83,7 @@ index.html                      根目录 Vite 入口页
 - `src/ui/components/BaseDialog.vue`：Reka UI Dialog 的共享桌面弹窗外壳（标题 / 描述 / 关闭按钮 / 焦点入口）。
 - 路线相关组件：`RouteSummaryContent`、`RoutePreviewCard`、`RouteDetails`、`RouteSteps`、`RouteErrorCard`、`RouteThumb`，步骤图标与类型标签由 `routeStepVisuals.ts` 统一推导。
 - 视觉令牌：`src/styles/theme.css` 使用 Tailwind CSS 4 的 `@theme` 定义品牌青、路线蓝、起终点绿 / 红、画布 / 表面 / 文字 / 线条 / 警告 / 遮罩语义色、阴影、字号、圆角与间距；`ui.css` 把 Vant 主色映射为品牌青。布局与组件样式集中在 `src/styles/*.css`，不再使用多套互相覆盖的手写皮肤。
+- 共享配置：`src/config/links.ts` 统一维护反馈问卷与项目仓库 URL；`src/shared/viewport.ts` 统一维护 981/980px 布局边界与 `isPhoneWidth()`；Vue 组件通过 `src/ui/viewport.ts` 的 `useDesktopViewport()` 订阅变化。`npm run check:consistency` 禁止在其它源码中重复这些字面量。
 
 ## 5. 状态与 bridge
 

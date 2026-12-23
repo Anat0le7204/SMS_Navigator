@@ -6,6 +6,7 @@ import { renderActiveStep, renderRoute } from "./40-route-render";
 import { fitRouteOnFloor, fitStepPreview, previewInsets } from "./mobile-preview";
 import { fitStepNav } from "./60-navigation";
 import { syncSelectedStepUi } from "../ui/bridge";
+import { isPhoneWidth } from "../shared/viewport";
 import type { Bounds, MapFloor, Route } from "./types";
 
 function normBuilding(b: string): string {
@@ -175,7 +176,7 @@ export function updateRailDots(): void {
       // 横屏预览时楼层栏竖排，需要按纵向把当前层滚进视野
       if (state.preview.open && railEl.offsetWidth < 140) {
         railEl.scrollTop = b.offsetTop - railEl.clientHeight / 2 + b.offsetHeight / 2;
-      } else if (window.innerWidth < 980) {
+      } else if (isPhoneWidth(window.innerWidth)) {
         railEl.scrollLeft = b.offsetLeft - railEl.clientWidth / 2 + b.offsetWidth / 2;
       }
     }

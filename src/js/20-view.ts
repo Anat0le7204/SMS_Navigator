@@ -6,6 +6,7 @@ import { updateMarkersScale } from "./40-route-render";
 import { previewInsets } from "./mobile-preview";
 import { navInsets } from "./nav-geometry";
 import { handlePick, screenToMap } from "./70-app";
+import { isPhoneWidth } from "../shared/viewport";
 import type { Bounds, Insets } from "./types";
 
 // 旋转动画期间每帧都会调用 applyView；避免重复 getBoundingClientRect 造成强制重排
@@ -44,7 +45,7 @@ export function applyView(): void {
 
 /* 新信息架构下地图始终全屏：桌面让出左侧悬浮规划卡，手机让出顶部控件与底部入口卡 */
 function defaultInsets(w: number): Insets {
-  const mobile = w < 980;
+  const mobile = isPhoneWidth(w);
   if (mobile) return { L: 16, R: 16, T: 104, B: 200 };
   const panelRight = Math.min(432, 20 + Math.max(360, w * 0.3));
   return { L: panelRight + 20, R: 34, T: 64, B: 34 };

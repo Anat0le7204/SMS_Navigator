@@ -50,6 +50,9 @@ jobs:
       - name: Check unused UI modules
         run: npm run check:unused
 
+      - name: Check shared constants and breakpoints
+        run: npm run check:consistency
+
       - name: Unit tests
         run: npm run test:unit
 

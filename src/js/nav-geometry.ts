@@ -1,11 +1,12 @@
 /* ============================== 导航取景几何 ==============================
    地图取景留在命令式模块中；让出区域按 Vue 导航表面实际 DOM 高度计算。 */
 import { mapEl } from "./00-data";
+import { isPhoneWidth } from "../shared/viewport";
 import type { Bounds, Insets, RouteStep } from "./types";
 
 export function navInsets(): Insets {
   const width = mapEl.getBoundingClientRect().width || window.innerWidth;
-  const mobile = width < 980;
+  const mobile = isPhoneWidth(width);
   let T = mobile ? 190 : 150;
   let B = mobile ? 255 : 245;
   const top = document.querySelector<HTMLElement>(".nav-top-stack");

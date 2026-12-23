@@ -5,14 +5,14 @@ import { nextTick } from "vue";
 import { FLOORS, NODES, railEl, state } from "./00-data";
 import { fitBounds, fitBoxToView, fitFloor, fitRoute, invalidateViewport } from "./20-view";
 import { syncPlannerUi, syncPreviewOpenUi } from "../ui/bridge";
+import { createPhoneMediaQuery, isPhoneWidth } from "../shared/viewport";
 import { setPick } from "./70-app";
 import type { Bounds, Insets, Point, RouteStep } from "./types";
 
-const PHONE_MQ = "(max-width: 980px)";
-const phoneMQ: MediaQueryList | null = typeof window.matchMedia === "function" ? window.matchMedia(PHONE_MQ) : null;
+const phoneMQ = createPhoneMediaQuery();
 
 export function isPhoneLayout(): boolean {
-  return phoneMQ ? phoneMQ.matches : window.innerWidth <= 980;
+  return phoneMQ ? phoneMQ.matches : isPhoneWidth(window.innerWidth);
 }
 
 /* 地图取景时让出新的 Vue 顶部路线条、楼层栏与底部摘要卡片 */

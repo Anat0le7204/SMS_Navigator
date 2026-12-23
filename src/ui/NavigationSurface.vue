@@ -11,10 +11,10 @@ import {
   prevNavStepFromUi,
   uiState
 } from "./bridge";
+import { FEEDBACK_URL } from "../config/links";
 
 const nav = uiState.navigation;
 const topBarEl = ref<HTMLElement | null>(null);
-const feedbackUrl = "https://v.wjx.cn/vm/euhnZf9.aspx";
 
 const stepIconComponent = computed(() => (nav.step ? stepIcon(nav.step.icon) : null));
 
@@ -91,7 +91,7 @@ onBeforeUnmount(() => {
             </button>
             <a
               class="nav-icon-btn"
-              :href="feedbackUrl"
+              :href="FEEDBACK_URL"
               target="_blank"
               rel="noopener noreferrer"
               aria-label="反馈"

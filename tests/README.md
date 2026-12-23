@@ -78,6 +78,7 @@ BASE_URL=http://127.0.0.1:4180/ npm run test:e2e
 | `visual-baseline.spec.ts` | 最终统一视觉基线：桌面规划 / 设置 / 导航，手机首页 / 搜索推荐 / 搜索建议 / 路线摘要 / 路线详情折叠展开 / 导航 / 设置（输出到 `artifacts/visual-baseline/`，无像素 diff） |
 | `unit/data-schema.test.ts` | 当前地图 / 房间数据通过 Zod schema、非法示例被拒绝 |
 | `unit/route-step-visuals.test.ts` | 路线步骤图标对应的类型标签推导（到达 / 电梯 / 楼梯 / 换层 / 出入 / 转向 / 兜底） |
+| `unit/viewport.test.ts` | 桌面 / 手机 981/980px 边界与共享对外链接配置契约 |
 | `support/fixtures.ts` | 自动收集并断言页面无 `console.error` / 未捕获异常 |
 
 Playwright 测试只通过页面的公开界面行为（DOM / ARIA / 文本 / URL 参数 / localStorage / 网络请求）验证，不依赖内部实现细节；Vitest 运行 `npm run test:unit`，仅匹配 `tests/unit/**/*.test.ts`。

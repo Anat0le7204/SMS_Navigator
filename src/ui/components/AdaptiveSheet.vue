@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, watch } from "vue";
 import { ChevronDown, ChevronUp, X } from "@lucide/vue";
 import BaseDialog from "./BaseDialog.vue";
 import type { SheetSnap } from "../bridge";
+import { useDesktopViewport } from "../viewport";
 
 const props = withDefaults(
   defineProps<{
@@ -33,12 +34,7 @@ const uid = useId();
 const titleId = `${uid}-title`;
 const descId = `${uid}-desc`;
 
-const desktopMq = window.matchMedia("(min-width: 981px)");
-const isDesktop = ref(desktopMq.matches);
-
-function onDesktopChange(event: MediaQueryListEvent): void {
-  isDesktop.value = event.matches;
-}
+const isDesktop = useDesktopViewport();
 
 const layerEl = ref<HTMLDivElement | null>(null);
 const panelEl = ref<HTMLElement | null>(null);
@@ -308,12 +304,7 @@ watch(isDesktop, (desktop) => {
   }
 });
 
-onMounted(() => {
-  desktopMq.addEventListener("change", onDesktopChange);
-});
-
 onBeforeUnmount(() => {
-  desktopMq.removeEventListener("change", onDesktopChange);
   detachKeyListener();
   setModalBody(false);
   if (props.open) restoreFocus();

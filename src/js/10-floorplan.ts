@@ -3,6 +3,7 @@ import { FLOOR_BY_ID, floorLayer, state, esc } from "./00-data";
 import { roomInfo } from "./05-rooms";
 import { compassRotationDeg } from "./15-compass";
 import { containerSize } from "./20-view";
+import { isPhoneWidth } from "../shared/viewport";
 import type { MapLabel, MapPolyType, Rect } from "./types";
 
 const TYPE_STYLE: Record<MapPolyType, { fill: string; stroke: string }> = {
@@ -131,7 +132,7 @@ export function updateLabelStyle(): void {
   const s = state.view.s;
   const g = floorLayer.querySelector<SVGGElement>("#labels");
   if (!g) return;
-  const base = containerSize().w < 980 ? 9.5 : 11;
+  const base = isPhoneWidth(containerSize().w) ? 9.5 : 11;
   const fs = base / s;
   if (lastLabelScale > 0 && Math.abs(s - lastLabelScale) / s < 0.002) return;
   lastLabelScale = s;

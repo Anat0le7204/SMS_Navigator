@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, watch } from "vue";
 import AdaptiveSheet from "./components/AdaptiveSheet.vue";
 import DesktopPlanner from "./components/DesktopPlanner.vue";
 import MobileHomeCard from "./components/MobileHomeCard.vue";
@@ -16,21 +16,9 @@ import {
   uiState,
   type SheetSnap
 } from "./bridge";
+import { useDesktopViewport } from "./viewport";
 
-const desktopMq = window.matchMedia("(min-width: 981px)");
-const isDesktop = ref(desktopMq.matches);
-
-function onDesktopChange(event: MediaQueryListEvent): void {
-  isDesktop.value = event.matches;
-}
-
-onMounted(() => {
-  desktopMq.addEventListener("change", onDesktopChange);
-});
-
-onBeforeUnmount(() => {
-  desktopMq.removeEventListener("change", onDesktopChange);
-});
+const isDesktop = useDesktopViewport();
 
 watch(isDesktop, (desktop) => {
   if (!desktop) return;
