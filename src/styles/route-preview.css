@@ -1,0 +1,292 @@
+/* ================= 手机端路线摘要 / 路线详情抽屉（Vue 表面） =================
+   复用共享底部抽屉与设计令牌；地图仍由命令式 SVG 渲染，这里只负责新 UI 表面样式。 */
+
+/* 路线 / 错误态：顶部路线 pill 与楼层栏、地图控件错开排列 */
+.app-shell.has-mobile-pill .rail {
+  top: calc(var(--safe-top) + 68px);
+}
+
+.mobile-search-pill {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 8px 0 9px;
+  border: 1px solid color-mix(in srgb, var(--color-surface) 80%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-surface) 96%, transparent);
+  box-shadow: var(--shadow-control);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  text-align: left;
+  color: var(--color-ink);
+  transition:
+    box-shadow 0.2s,
+    transform 0.2s;
+}
+
+.mobile-search-pill:hover {
+  box-shadow: var(--shadow-card);
+}
+
+.mobile-search-icon {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
+  display: grid;
+  place-items: center;
+}
+
+.mobile-search-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 13.5px;
+  font-weight: 650;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-ink-soft);
+}
+
+.mobile-search-pill.is-route .mobile-search-text {
+  color: var(--color-ink);
+}
+
+.mobile-search-tag {
+  flex: none;
+  padding: 4px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+/* ---------- 底部路线摘要卡片 ---------- */
+.route-preview-card .route-tags {
+  margin-bottom: 10px;
+}
+
+.route-card-actions {
+  display: flex;
+  gap: 9px;
+}
+
+.route-tag.is-accent {
+  background: var(--color-brand-600);
+  color: var(--color-surface);
+}
+
+.route-tag.is-elevator {
+  background: var(--color-route-soft);
+  color: var(--color-route-strong);
+}
+
+.route-tag.is-stairs {
+  background: var(--color-brand-50);
+  color: var(--color-brand-700);
+}
+
+.route-tag.is-plaza {
+  background: var(--color-surface-soft);
+  color: var(--color-ink-soft);
+}
+
+/* ---------- 路线详情（共享底部抽屉内） ---------- */
+.sheet-body:has(.route-details--sheet) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+}
+
+.route-details--sheet {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.route-details--sheet .route-details-summary {
+  flex: none;
+}
+
+.route-details--sheet .route-groups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+  padding-right: 2px;
+}
+
+.route-details--sheet .route-groups.is-clipped {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+}
+
+.route-details--sheet .route-step {
+  padding: 8px 6px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.route-details--sheet .route-step:hover {
+  background: var(--color-surface-soft);
+  border-color: var(--color-line-soft);
+}
+
+.route-details--sheet .route-step.is-focused {
+  background: var(--color-route-soft);
+  border-color: color-mix(in srgb, var(--color-route) 28%, transparent);
+}
+
+.route-details--sheet .route-step.is-transition .step-title {
+  color: var(--color-route-strong);
+}
+
+.step-floor-change {
+  color: var(--color-route-strong);
+  font-weight: 650;
+}
+
+.step-kind {
+  color: var(--color-ink-faint);
+}
+
+.step-focus-hint {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--color-route);
+  opacity: 0.72;
+}
+
+.route-step:hover .step-focus-hint,
+.route-step:focus-visible .step-focus-hint {
+  opacity: 1;
+}
+
+.route-collapsed-footer {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 2px;
+}
+
+.route-collapsed-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 10.5px;
+  color: var(--color-ink-muted);
+}
+
+.route-collapsed-footer .btn {
+  height: 42px;
+}
+
+/* ---------- 矮屏手机（如 375 × 667）紧凑布局 ---------- */
+@media (max-height: 720px) {
+  .app-shell.has-mobile-pill .rail {
+    top: calc(var(--safe-top) + 60px);
+  }
+
+  .mobile-search-pill {
+    height: 42px;
+    border-radius: 14px;
+  }
+
+  .mobile-search-icon {
+    width: 28px;
+    height: 28px;
+  }
+
+  .route-preview-card {
+    padding: 12px 13px 11px;
+  }
+
+  .route-preview-card .route-summary-main {
+    margin-bottom: 8px;
+  }
+
+  .route-preview-card .endpoint-dot {
+    width: 20px;
+    height: 20px;
+    font-size: 9.5px;
+  }
+
+  .route-preview-card .endpoint-name {
+    font-size: 13px;
+  }
+
+  .route-preview-card .metric-value {
+    font-size: 17px;
+  }
+
+  .route-preview-card .route-stats {
+    padding: 7px 6px;
+    margin-bottom: 8px;
+    border-radius: 13px;
+  }
+
+  .route-preview-card .route-tags {
+    margin-bottom: 9px;
+  }
+
+  .route-card-actions .btn {
+    height: 41px;
+    border-radius: 13px;
+  }
+
+  .sheet-body:has(.route-details--sheet) {
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .route-details--sheet {
+    gap: 6px;
+  }
+
+  .route-details--sheet .route-group-head {
+    margin-bottom: 4px;
+  }
+
+  .route-details--sheet .route-step {
+    padding: 7px 6px;
+  }
+}
+
+@media (max-width: 360px) {
+  .mobile-search-pill {
+    padding-left: 7px;
+    padding-right: 6px;
+    gap: 7px;
+  }
+
+  .route-preview-card {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .step-focus-hint {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-search-pill {
+    transition: none;
+  }
+}

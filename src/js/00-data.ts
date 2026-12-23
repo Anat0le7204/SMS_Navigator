@@ -43,8 +43,8 @@ export const state: AppState = {
   useTeachingLift: false, // 是否允许使用教学楼电梯（其他楼栋电梯不受限）
   drag: null,
   nav: { active: false, index: 0 },
-  // 手机端路线预览：open = 预览层显示中，expanded = 步骤抽屉展开
-  preview: { open: false, expanded: false },
+  // 手机端路线预览：open = 新 Vue 路线摘要表面显示中（详情抽屉状态由 bridge 同步）
+  preview: { open: false },
   compass: {
     state: "checking", // checking | prompt | supported | unsupported | denied
     reason: "",

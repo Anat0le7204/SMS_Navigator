@@ -29,9 +29,10 @@ import {
   routeDistance,
   routeMetaItems,
   routeMinutes,
+  routeOverviewTags,
   updateRailDots
 } from "./50-ui";
-import { closePreview, isPhoneLayout, openPreview } from "./55-preview";
+import { closePreview, fitRouteOnFloor, isPhoneLayout, openPreview, previewInsets } from "./mobile-preview";
 import { exitNavigation, fitStepNav, startNavigation } from "./60-navigation";
 import {
   endpointView,
@@ -125,6 +126,7 @@ function buildRouteSummary(r: Route): RouteSummaryView {
     distanceUnit: d.unit,
     minutes: routeMinutes(r),
     meta: routeMetaItems(r),
+    overviewTags: routeOverviewTags(r),
     floorBadges,
     floorsSummary: r.floors.map((fid) => FLOOR_BY_ID.get(fid)?.name || fid).join(" → "),
     stepsCount: r.steps.length,
@@ -186,7 +188,8 @@ function syncRouteUi(): void {
     end: endpointView(state.end),
     route: state.route ? buildRouteSummary(state.route) : null,
     routeGroups: state.route ? buildRouteGroups(state.route) : [],
-    routeError: currentError
+    routeError: currentError,
+    selectedStepIndex: state.activeStep
   });
 }
 
@@ -249,7 +252,6 @@ export function computeRoute(): void {
   renderRail();
   syncRouteUi();
   if (isPhoneLayout()) {
-    // 06 过渡衔接：手机端路线结果继续复用尚未迁移的移动预览表面（07 将替换为新的摘要 / 详情抽屉）
     openPreview({ fit: true });
   } else {
     if (state.preview.open) closePreview(true);
@@ -584,6 +586,19 @@ function startMapPick(target: SearchTarget): void {
   syncSearchUi();
 }
 
+function openRouteDetails(snap: SheetSnap = "collapsed"): void {
+  if (!state.route) return;
+  syncPlannerUi({ routeDetailsOpen: true, routeDetailsSnap: snap });
+}
+
+function closeRouteDetails(): void {
+  syncPlannerUi({ routeDetailsOpen: false, routeDetailsSnap: "collapsed" });
+}
+
+function setRouteDetailsSnap(snap: SheetSnap): void {
+  syncPlannerUi({ routeDetailsSnap: snap });
+}
+
 function registerPlannerBridgeActions(): void {
   registerUiBridgeActions({
     setTeachingLift,
@@ -600,8 +615,17 @@ function registerPlannerBridgeActions(): void {
     choosePlace,
     swapEndpoints,
     startMapPick,
-    focusRouteStep: (index: number) => focusStep(index),
-    startNavigation
+    openRouteDetails,
+    closeRouteDetails,
+    setRouteDetailsSnap,
+    focusRouteStep: (index: number) => {
+      focusStep(index);
+      syncPlannerUi({ routeDetailsOpen: false, routeDetailsSnap: "collapsed" });
+    },
+    startNavigation: () => {
+      syncPlannerUi({ routeDetailsOpen: false, routeDetailsSnap: "collapsed" });
+      startNavigation();
+    }
   });
 }
 
@@ -616,8 +640,26 @@ if (window.ResizeObserver) {
   // 面板显隐、窗口缩放都会改变地图尺寸，统一失效尺寸缓存
   new ResizeObserver(() => invalidateViewport()).observe(mapEl);
 }
+let lastResizeW = window.innerWidth;
+let lastResizeH = window.innerHeight;
+let lastResizePhone = isPhoneLayout();
 window.addEventListener("resize", () => {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const phone = isPhoneLayout();
   invalidateViewport();
+  if (!phone) {
+    if (state.preview.open) closePreview(false);
+  } else if (state.preview.open) {
+    if (Math.abs(w - lastResizeW) > 32 || Math.abs(h - lastResizeH) > 140) {
+      fitRouteOnFloor(state.floor, previewInsets());
+    }
+  } else if (!lastResizePhone && state.route) {
+    openPreview({ fit: true });
+  }
+  lastResizeW = w;
+  lastResizeH = h;
+  lastResizePhone = phone;
   if (state.nav.active && state.route) {
     const st = state.route.steps[state.nav.index];
     if (st) fitStepNav(st);

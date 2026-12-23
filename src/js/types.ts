@@ -112,7 +112,7 @@ export type AppState = {
   useTeachingLift: boolean;
   drag: DragState | null;
   nav: { active: boolean; index: number };
-  preview: { open: boolean; expanded: boolean };
+  preview: { open: boolean };
   compass: CompassState;
 };
 

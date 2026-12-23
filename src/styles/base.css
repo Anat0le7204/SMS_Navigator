@@ -16,13 +16,12 @@
   --shadow: var(--shadow-card);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --preview-safe-top: env(safe-area-inset-top, 0px);
 }
 
 /* 微信内已由客户端预留状态栏高度，不再重复叠加 */
 body.wechat {
-  --preview-safe-top: 0px;
   --safe-top: 0px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 *,

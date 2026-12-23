@@ -79,6 +79,7 @@ export type RouteSummaryView = {
   distanceUnit: string;
   minutes: number;
   meta: string[];
+  overviewTags: string[];
   floorBadges: Array<{ id: string; name: string } | null>;
   floorsSummary: string;
   stepsCount: number;
@@ -141,6 +142,9 @@ export type PlannerUiSlice = {
   quickGrades: QuickGradeView[];
   quickPlaces: QuickPlaceView[];
   previewOpen: boolean;
+  routeDetailsOpen: boolean;
+  routeDetailsSnap: SheetSnap;
+  selectedStepIndex: number;
 };
 
 export type UiSliceState = {
@@ -171,7 +175,10 @@ const emptyPlanner = (): PlannerUiSlice => ({
   quickGates: [],
   quickGrades: [],
   quickPlaces: [],
-  previewOpen: false
+  previewOpen: false,
+  routeDetailsOpen: false,
+  routeDetailsSnap: "collapsed",
+  selectedStepIndex: -1
 });
 
 /**
@@ -207,6 +214,9 @@ export type UiBridgeActions = {
   choosePlace: (pick: PlacePick) => void;
   swapEndpoints: () => void;
   startMapPick: (target: SearchTarget) => void;
+  openRouteDetails: (snap?: SheetSnap) => void;
+  closeRouteDetails: () => void;
+  setRouteDetailsSnap: (snap: SheetSnap) => void;
   focusRouteStep: (index: number) => void;
   startNavigation: () => void;
 };
@@ -277,6 +287,18 @@ export function startMapPickFromUi(target: SearchTarget): void {
   actions.startMapPick?.(target);
 }
 
+export function openRouteDetailsFromUi(snap: SheetSnap = "collapsed"): void {
+  actions.openRouteDetails?.(snap);
+}
+
+export function closeRouteDetailsFromUi(): void {
+  actions.closeRouteDetails?.();
+}
+
+export function setRouteDetailsSnapFromUi(snap: SheetSnap): void {
+  actions.setRouteDetailsSnap?.(snap);
+}
+
 export function focusRouteStepFromUi(index: number): void {
   actions.focusRouteStep?.(index);
 }
@@ -302,6 +324,14 @@ export function syncPlannerUi(patch: Partial<PlannerUiSlice>): void {
 
 export function syncPreviewOpenUi(open: boolean): void {
   uiState.planner.previewOpen = !!open;
+  if (!open) {
+    uiState.planner.routeDetailsOpen = false;
+    uiState.planner.routeDetailsSnap = "collapsed";
+  }
+}
+
+export function syncSelectedStepUi(index: number): void {
+  uiState.planner.selectedStepIndex = index;
 }
 
 export function openSettings(opener?: HTMLElement | null): void {

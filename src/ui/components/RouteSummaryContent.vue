@@ -3,7 +3,20 @@ import { computed } from "vue";
 import { Clock, Route as RouteIcon } from "@lucide/vue";
 import { uiState } from "../bridge";
 
+const props = defineProps<{
+  tags?: string[];
+}>();
+
 const route = computed(() => uiState.planner.route);
+const tags = computed(() => props.tags ?? route.value?.meta ?? []);
+
+function tagClass(tag: string): string {
+  if (tag === "长路线" || tag === "多楼层") return "is-accent";
+  if (tag === "含电梯") return "is-elevator";
+  if (tag === "楼梯为主") return "is-stairs";
+  if (tag === "跨楼步行" || tag === "步行路线") return "is-plaza";
+  return "";
+}
 </script>
 
 <template>
@@ -71,7 +84,7 @@ const route = computed(() => uiState.planner.route);
     </div>
 
     <div class="route-tags" aria-label="路线概览标签">
-      <span v-for="item in route.meta" :key="item" class="route-tag">{{ item }}</span>
+      <span v-for="item in tags" :key="item" class="route-tag" :class="tagClass(item)">{{ item }}</span>
     </div>
   </div>
 </template>

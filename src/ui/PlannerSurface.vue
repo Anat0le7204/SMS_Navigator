@@ -4,9 +4,18 @@ import AdaptiveSheet from "./components/AdaptiveSheet.vue";
 import DesktopPlanner from "./components/DesktopPlanner.vue";
 import MobileHomeCard from "./components/MobileHomeCard.vue";
 import MobileTopBar from "./components/MobileTopBar.vue";
+import RouteDetails from "./components/RouteDetails.vue";
 import RouteErrorCard from "./components/RouteErrorCard.vue";
+import RoutePreviewCard from "./components/RoutePreviewCard.vue";
 import SearchPanel from "./components/SearchPanel.vue";
-import { closeSearchSheetFromUi, setSearchSnapFromUi, uiState, type SheetSnap } from "./bridge";
+import {
+  closeRouteDetailsFromUi,
+  closeSearchSheetFromUi,
+  setRouteDetailsSnapFromUi,
+  setSearchSnapFromUi,
+  uiState,
+  type SheetSnap
+} from "./bridge";
 
 const desktopMq = window.matchMedia("(min-width: 981px)");
 const isDesktop = ref(desktopMq.matches);
@@ -24,7 +33,9 @@ onBeforeUnmount(() => {
 });
 
 watch(isDesktop, (desktop) => {
-  if (desktop && uiState.planner.searchOpen) closeSearchSheetFromUi();
+  if (!desktop) return;
+  if (uiState.planner.searchOpen) closeSearchSheetFromUi();
+  if (uiState.planner.routeDetailsOpen) closeRouteDetailsFromUi();
 });
 
 const planner = computed(() => uiState.planner);
@@ -36,14 +47,23 @@ function onCloseSearch(): void {
 function onSnap(snap: SheetSnap): void {
   setSearchSnapFromUi(snap);
 }
+
+function onRouteDetailsSnap(snap: SheetSnap): void {
+  setRouteDetailsSnapFromUi(snap);
+}
+
+function onCloseRouteDetails(): void {
+  closeRouteDetailsFromUi();
+}
 </script>
 
 <template>
   <DesktopPlanner v-if="isDesktop" />
   <template v-else>
-    <MobileTopBar v-if="!planner.previewOpen && !planner.searchOpen" />
-    <div v-if="!planner.previewOpen" class="bottom-dock">
+    <MobileTopBar />
+    <div class="bottom-dock">
       <RouteErrorCard v-if="planner.routeError" />
+      <RoutePreviewCard v-else-if="planner.route && planner.previewOpen" />
       <MobileHomeCard v-else />
     </div>
     <AdaptiveSheet
@@ -59,6 +79,20 @@ function onSnap(snap: SheetSnap): void {
       @close="onCloseSearch"
     >
       <SearchPanel variant="sheet" />
+    </AdaptiveSheet>
+    <AdaptiveSheet
+      :open="planner.routeDetailsOpen && Boolean(planner.route)"
+      title="路线详情"
+      description="按楼层分组的步骤、步数与距离 · 点击步骤可聚焦地图并收起"
+      :snap="planner.routeDetailsSnap"
+      :collapsible="true"
+      :collapsed-ratio="0.44"
+      :expanded-ratio="0.9"
+      close-label="关闭路线详情"
+      @update:snap="onRouteDetailsSnap"
+      @close="onCloseRouteDetails"
+    >
+      <RouteDetails :snap="planner.routeDetailsSnap" />
     </AdaptiveSheet>
   </template>
 </template>

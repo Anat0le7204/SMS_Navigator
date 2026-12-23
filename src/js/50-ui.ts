@@ -3,8 +3,9 @@ import { DATA, FLOOR_BY_ID, FLOOR_INDEX, LEVEL, NODES, esc, railEl, state } from
 import { renderFloor } from "./10-floorplan";
 import { fitBounds, fitFloor } from "./20-view";
 import { renderActiveStep, renderRoute } from "./40-route-render";
-import { fitRouteOnFloor, fitStepPreview, previewInsets, updateMobileActiveStep } from "./55-preview";
+import { fitRouteOnFloor, fitStepPreview, previewInsets } from "./mobile-preview";
 import { fitStepNav, renderNav } from "./60-navigation";
+import { syncSelectedStepUi } from "../ui/bridge";
 import type { Bounds, MapFloor, Route } from "./types";
 
 export function normBuilding(b: string): string {
@@ -60,14 +61,37 @@ export function routeMetaItems(r: Route): string[] {
   return meta;
 }
 
+/* 手机摘要卡片的概览标签：完全由真实路线数据推导，与原型语义保持一致 */
+export function routeOverviewTags(r: Route): string[] {
+  const verticals = r.steps.filter((x) => x.type === "vertical");
+  const levels = r.floors.map((fid) => LEVEL.get(fid) || 0);
+  const depth = levels.length ? Math.max(...levels) - Math.min(...levels) : 0;
+  const hasOutdoor = r.steps.some((x) => x.type === "entry");
+  const sameBuilding = Boolean(r.startPoi.b && r.endPoi.b && r.startPoi.b === r.endPoi.b);
+  const tags: string[] = [];
+  if (sameBuilding) {
+    tags.push(hasOutdoor ? "校内路线" : "室内路线");
+    if (verticals.length === 0) tags.push("同层步行");
+  } else {
+    tags.push("步行路线");
+    if (hasOutdoor) tags.push("跨楼步行");
+  }
+  if (r.steps.length >= 12 || r.distance >= 300 || verticals.length >= 4) tags.push("长路线");
+  if (r.floors.length >= 3 || depth >= 2) tags.push("多楼层");
+  if (r.lifts > 0) tags.push("含电梯");
+  else if (r.stairs > 0) tags.push("楼梯为主");
+  return tags;
+}
+
 export function focusStep(i: number, opts?: { nav?: boolean }): void {
   if (!state.route) return;
   const st = state.route.steps[i];
   if (!st) return;
   const navMode = !!opts?.nav || state.nav.active;
-  // 手机端路线预览：点步骤也要把该段移到可视区（抽屉上方），而不是只在同层时高亮
+  // 手机端路线预览：点步骤也要把该段移到可视区（摘要卡片上方），而不是只在同层时高亮
   const previewMode = state.preview.open && !navMode;
   state.activeStep = i;
+  syncSelectedStepUi(i);
   if (navMode || previewMode || state.floor !== st.floor) {
     const floorChanged = state.floor !== st.floor;
     state.floor = st.floor;
@@ -103,7 +127,6 @@ export function focusStep(i: number, opts?: { nav?: boolean }): void {
   }
   if (navMode || previewMode) renderActiveStep();
   if (navMode) renderNav();
-  updateMobileActiveStep();
   updateRailDots();
 }
 
@@ -124,6 +147,7 @@ export function renderRail(): void {
     b.addEventListener("click", () => {
       state.floor = fid;
       state.activeStep = -1;
+      syncSelectedStepUi(-1);
       renderFloor();
       renderRoute();
       renderRail();
@@ -133,7 +157,6 @@ export function renderRail(): void {
       } else {
         fitFloor();
       }
-      updateMobileActiveStep();
     });
     railEl.appendChild(b);
     if (fid === "L1") {

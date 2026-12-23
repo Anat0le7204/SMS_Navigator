@@ -1,37 +1,11 @@
 <script setup lang="ts">
-import { computed, type Component } from "vue";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  ArrowUpDown,
-  Clock,
-  Flag,
-  Footprints,
-  Layers,
-  Route as RouteIcon,
-  Signpost
-} from "@lucide/vue";
+import { computed } from "vue";
+import { Clock, Layers, Route as RouteIcon } from "@lucide/vue";
 import { focusRouteStepFromUi, uiState } from "../bridge";
+import { stepIcon } from "./routeStepVisuals";
 
 const route = computed(() => uiState.planner.route);
 const groups = computed(() => uiState.planner.routeGroups);
-
-const ICONS: Record<string, Component> = {
-  straight: ArrowUp,
-  left: ArrowLeft,
-  right: ArrowRight,
-  slightLeft: ArrowLeft,
-  slightRight: ArrowRight,
-  stair: Footprints,
-  lift: ArrowUpDown,
-  entry: Signpost,
-  flag: Flag
-};
-
-function stepIcon(icon: string): Component {
-  return ICONS[icon] || ArrowUp;
-}
 
 function onStepClick(index: number): void {
   focusRouteStepFromUi(index);

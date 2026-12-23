@@ -161,8 +161,7 @@ test.describe("手机端：Planner / Search 新表面", () => {
 
     await page.getByRole("button", { name: "设为起点：南门", exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(page.locator("#mPreview")).toBeVisible();
-    await expect(page.locator("#mPreview")).toHaveAttribute("aria-hidden", "false");
+    await expect(page.getByRole("region", { name: "路线预览摘要" })).toBeVisible();
   });
 
   test("搜索建议浮层：无结果空态、示例 chips、清空消失与关闭按钮", async ({ page }) => {
@@ -217,9 +216,10 @@ test.describe("手机端：Planner / Search 新表面", () => {
     await expect(page.getByRole("combobox", { name: "搜索起点" })).toBeVisible();
     await page.getByRole("button", { name: "设为起点：东门", exact: true }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(page.locator("#mPreview")).toBeVisible();
-    await expect(page.locator("#mStartName")).toHaveText("东门");
-    await expect(page.locator("#mEndName")).toHaveText("B203");
+    const summary = page.getByRole("region", { name: "路线预览摘要" });
+    await expect(summary).toBeVisible();
+    await expect(summary).toContainText("东门");
+    await expect(summary).toContainText("B203");
   });
 
   test("地图点选入口与同起终点错误态及恢复", async ({ page }) => {
@@ -250,7 +250,8 @@ test.describe("手机端：Planner / Search 新表面", () => {
     const errorCard = page.getByRole("alert");
     await expect(errorCard).toContainText("起点和终点相同");
     await expect(page.locator("#toast")).toHaveText("起点和终点相同，请更换其中一个");
-    await expect(page.locator("#mPreview")).toHaveAttribute("aria-hidden", "true");
+    await expect(page.getByRole("region", { name: "路线预览摘要" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "修改起点或终点" })).toBeVisible();
     await expect(page.getByRole("region", { name: "开始规划路线" })).toHaveCount(0);
     await page.screenshot({
       path: resolve(screenshotDir, "mobile-search-error.png"),
@@ -264,6 +265,6 @@ test.describe("手机端：Planner / Search 新表面", () => {
     await page.getByRole("button", { name: "设为终点：东门", exact: true }).click();
     await expect(dialog2).toHaveCount(0);
     await expect(page.getByRole("alert")).toHaveCount(0);
-    await expect(page.locator("#mPreview")).toBeVisible();
+    await expect(page.getByRole("region", { name: "路线预览摘要" })).toBeVisible();
   });
 });

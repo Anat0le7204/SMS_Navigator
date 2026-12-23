@@ -1,71 +1,7 @@
-/* ================= 旧版过渡表面工具按钮（移动预览 / 导航）/ 导航工具栏 ================= */
-.ghost {
-  height: 32px;
-  padding: 0 11px;
-  border-radius: 9px;
-  border: 1px solid var(--color-line);
-  background: rgba(255, 255, 255, 0.97);
-  font-size: 11.5px;
-  color: #4b5563;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05);
-  text-decoration: none;
-}
-
-.ghost:hover {
-  color: var(--brand);
-  border-color: #cfe0dc;
-}
-
-.tool-btn {
-  font-weight: 500;
-}
-
+/* ================= 导航工具栏 ================= */
 .feedback-btn {
   text-decoration: none;
   white-space: nowrap;
-}
-
-.feedback-btn .btn-label {
-  display: inline;
-}
-
-/* 手机路线预览：起终点条下方右侧 */
-.m-tools {
-  display: none;
-}
-
-body.m-previewing .m-tools {
-  display: flex;
-  gap: 6px;
-  position: fixed;
-  top: calc(119px + var(--preview-safe-top));
-  right: calc(10px + env(safe-area-inset-right));
-  z-index: 36;
-  pointer-events: auto;
-}
-
-body.m-previewing .m-tools .ghost {
-  height: 30px;
-  padding: 0 9px;
-  background: rgba(255, 255, 255, 0.98);
-}
-
-body.m-previewing .rail {
-  top: calc(72px + var(--preview-safe-top));
-}
-
-@media (max-height: 480px) {
-  body.m-previewing .m-tools {
-    top: calc(58px + var(--preview-safe-top));
-  }
-
-  body.m-previewing .rail {
-    top: calc(62px + var(--preview-safe-top));
-  }
 }
 
 /* 导航模式：隐藏地图控件，避免与导航浮层重叠 */

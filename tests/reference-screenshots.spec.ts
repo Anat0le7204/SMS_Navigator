@@ -39,17 +39,22 @@ test("录制桌面与手机参考截图（无像素断言）", async ({ page }) 
   await page.screenshot({ path: resolve(screenshotDir, "mobile-search.png"), animations: "disabled" });
 
   await page.goto("/?start=南门&end=D202&compass=unsupported");
-  await expect(page.locator("#mPreview")).toBeVisible();
+  const mobileSummary = page.getByRole("region", { name: "路线预览摘要" });
+  await expect(mobileSummary).toBeVisible();
   await page.waitForTimeout(450);
   await page.screenshot({ path: resolve(screenshotDir, "mobile-preview-collapsed.png"), animations: "disabled" });
 
-  await page.locator("#mDetailBtn").click();
-  await expect(page.locator("#mDetail")).toBeVisible();
+  await mobileSummary.getByRole("button", { name: "查看路线" }).click();
+  const details = page.getByRole("dialog", { name: "路线详情" });
+  await expect(details).toBeVisible();
+  await details.getByRole("button", { name: "展开全部路线" }).click();
+  await expect(details.getByRole("button", { name: "折叠面板", exact: true })).toBeVisible();
   await page.waitForTimeout(450);
   await page.screenshot({ path: resolve(screenshotDir, "mobile-preview-expanded.png"), animations: "disabled" });
 
-  await page.locator("#mCollapse").click();
-  await page.locator("#mStartNav").click();
+  await details.getByRole("button", { name: "关闭路线详情" }).click();
+  await expect(details).toHaveCount(0);
+  await mobileSummary.getByRole("button", { name: "开始导航" }).click();
   await expect(page.locator("#navLayer")).toBeVisible();
   await page.screenshot({ path: resolve(screenshotDir, "mobile-navigation.png"), animations: "disabled" });
 });

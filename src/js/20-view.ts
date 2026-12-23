@@ -3,7 +3,7 @@ import { $opt, FLOOR_BY_ID, mapEl, state, tipEl, NODES, UNIT, world, clamp } fro
 import { updateLabelRotation, updateLabelStyle } from "./10-floorplan";
 import { compassRotationDeg, compassSupported } from "./15-compass";
 import { updateMarkersScale } from "./40-route-render";
-import { previewInsets } from "./55-preview";
+import { previewInsets } from "./mobile-preview";
 import { handlePick, screenToMap } from "./70-app";
 import type { Bounds, Insets } from "./types";
 

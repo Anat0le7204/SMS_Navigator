@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from "vue";
+import { computed, onBeforeUnmount, onMounted } from "vue";
 import LegacySurface from "./ui/LegacySurface.vue";
 import PlannerSurface from "./ui/PlannerSurface.vue";
 import SettingsSurface from "./ui/SettingsSurface.vue";
-import { openSettings } from "./ui/bridge";
+import { openSettings, uiState } from "./ui/bridge";
+
+const showMobilePill = computed(() => Boolean(uiState.planner.route || uiState.planner.routeError));
 
 function onDocumentClick(event: MouseEvent): void {
   const target = event.target;
@@ -24,7 +26,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :class="{ 'has-mobile-pill': showMobilePill }">
     <LegacySurface />
     <PlannerSurface />
     <SettingsSurface />

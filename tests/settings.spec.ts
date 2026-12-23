@@ -66,9 +66,9 @@ test.describe("手机端：设置抽屉表面", () => {
 
   test("手机抽屉折叠/展开、拖拽、遮罩、焦点管理与视觉基线", async ({ page }) => {
     await page.goto("/?start=南门&end=D202&compass=unsupported");
-    const preview = page.locator("#mPreview");
-    await expect(preview).toBeVisible();
-    const trigger = preview.getByRole("button", { name: "打开设置" });
+    const summary = page.getByRole("region", { name: "路线预览摘要" });
+    await expect(summary).toBeVisible();
+    const trigger = page.getByRole("button", { name: "打开设置" });
     await trigger.click();
 
     const dialog = page.getByRole("dialog", { name: "设置" });
@@ -127,7 +127,7 @@ test.describe("手机端：设置抽屉表面", () => {
 
     await page.mouse.click(5, 5);
     await expect(dialog).toBeHidden();
-    await expect(preview).toBeVisible();
+    await expect(summary).toBeVisible();
     await expect(trigger).toBeFocused();
   });
 

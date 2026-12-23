@@ -10,7 +10,8 @@ import {
 } from "./15-compass";
 import { containerSize, fitBounds, fitFloor, fitRoute, invalidateViewport } from "./20-view";
 import { floorBuildings, focusStep, updateRailDots } from "./50-ui";
-import { closePreview, isPhoneLayout, openPreview } from "./55-preview";
+import { closePreview, isPhoneLayout, openPreview } from "./mobile-preview";
+import { syncPlannerUi, syncSelectedStepUi } from "../ui/bridge";
 import type { Bounds, Insets, NavStatus, Point, RouteStep } from "./types";
 
 const navLayer = $<HTMLElement>("navLayer");
@@ -246,8 +247,9 @@ export function renderNav(): void {
 
 export function startNavigation(): void {
   if (!state.route) return;
-  // 从手机端路线预览进入导航，结束后回到预览而不是搜索面板
+  // 从手机端路线预览进入导航，结束后回到新的摘要表面而不是搜索面板
   navFromPreview = state.preview.open;
+  syncPlannerUi({ routeDetailsOpen: false, routeDetailsSnap: "collapsed" });
   if (state.preview.open) closePreview(true);
   state.nav.active = true;
   state.nav.index = 0;
@@ -275,6 +277,7 @@ export function exitNavigation(silent = false): void {
   updateCompassNeedle();
   if (!silent) {
     state.activeStep = -1;
+    syncSelectedStepUi(-1);
     updateRailDots();
     if (fromPreview && isPhoneLayout() && state.route) {
       openPreview({ fit: true });
