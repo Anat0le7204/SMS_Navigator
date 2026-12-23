@@ -12,6 +12,7 @@ function addIfExists(relPath) {
   if (existsSync(full) && statSync(full).isFile()) activeFiles.push(full);
 }
 
+addIfExists("AGENTS.md");
 addIfExists("README.md");
 addIfExists("CONTRIBUTING.md");
 addIfExists("tests/README.md");

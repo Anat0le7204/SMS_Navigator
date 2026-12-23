@@ -21,6 +21,7 @@
     "check:unused": "node scripts/check-unused.mjs",
     "check:consistency": "node scripts/check-consistency.mjs",
     "check:tokens": "node scripts/check-tokens.mjs",
+    "check:repo": "node scripts/check-docs.mjs && node scripts/check-unused.mjs && node scripts/check-consistency.mjs && node scripts/check-tokens.mjs",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
     "test:e2e": "playwright test",

@@ -58,13 +58,14 @@ npm run check:docs    # 检查活跃文档 / agent 指令是否引用已移除�
 npm run check:unused  # 检查 src/ui 下未使用的 Vue 组件与未引入的样式文件
 npm run check:consistency # 检查外部链接与 980/981 断点是否统一从共享模块导入
 npm run check:tokens  # 检查 Vue 表面样式 / 模板不再硬编码颜色，统一使用 theme.css 语义令牌
+npm run check:repo    # 一次运行 check:docs / check:unused / check:consistency / check:tokens（CI 同命令）
 npm run test:unit     # Vitest 5：tests/unit/*.test.ts
 npm run build         # vue-tsc + vite build（含数据校验）+ check:dist
 npm run check:dist    # 单独检查 dist/ 产物（build 已自动执行）
 npm run test:e2e      # Playwright 1.66.1：构建 dist 后运行浏览器行为测试与视觉基线
 ```
 
-`tsconfig.json` 开启 `strict`、`noUnusedLocals`、`noUnusedParameters`、`verbatimModuleSyntax` 等选项；`eslint.config.js` 忽略构建产物与数据目录，但覆盖所有源码、配置、脚本与测试。提交前应至少运行 `typecheck`、`lint`、`format:check`、`validate:data`、`check:docs`、`check:unused`、`check:consistency`、`check:tokens`、`test:unit` 与 `test:e2e`。`check:tokens` 只检查 Vue 新表面样式与组件，地图渲染调色板（`map.css`）与令牌定义（`theme.css`）是唯一允许出现原始色值的例外。
+`tsconfig.json` 开启 `strict`、`noUnusedLocals`、`noUnusedParameters`、`verbatimModuleSyntax` 等选项；`eslint.config.js` 忽略构建产物与数据目录，但覆盖所有源码、配置、脚本与测试。提交前应至少运行 `typecheck`、`lint`、`format:check`、`validate:data`、`check:repo`、`test:unit` 与 `test:e2e`。`check:repo` 聚合文档/指令新鲜度、未使用代码、共享常量/断点与语义令牌四项检查（CI 运行同一命令）；`check:tokens` 只检查 Vue 新表面样式与组件，地图渲染调色板（`map.css`）与令牌定义（`theme.css`）是唯一允许出现原始色值的例外。规则与检查的对应表见根目录 [AGENTS.md](../AGENTS.md)。
 
 ## 数据校验
 
@@ -126,7 +127,7 @@ cp -R dist/. /tmp/sms-static/dist/
 - 触发：推送到 `main` 分支，或手动 `workflow_dispatch`；
 - 权限：`contents: read`、`pages: write`、`id-token: write`；
 - 并发：`group: pages`，`cancel-in-progress: false`；
-- `build` job：`actions/setup-node@v4` 使用 Node 24 与 npm cache → `npm ci` → `typecheck` / `lint` / `format:check` / `validate:data` / `check:docs` / `check:unused` / `check:consistency` / `check:tokens` / `test:unit` → `npx playwright install --with-deps chromium` → `npm run test:e2e` → `npm run build` → `actions/configure-pages@v5` → `actions/upload-pages-artifact@v3` 上传 `./dist`；
+- `build` job：`actions/setup-node@v4` 使用 Node 24 与 npm cache → `npm ci` → `typecheck` / `lint` / `format:check` / `validate:data` / `check:repo` / `test:unit` → `npx playwright install --with-deps chromium` → `npm run test:e2e` → `npm run build` → `actions/configure-pages@v5` → `actions/upload-pages-artifact@v3` 上传 `./dist`；
 - `deploy` job：依赖 `build`，`environment.name: github-pages`，使用 `actions/deploy-pages@v4` 发布静态产物。
 
 首次在 GitHub 启用时，需要在仓库 **Settings → Pages** 把 Source 设为 **GitHub Actions**；之后推送 `main` 或手动运行工作流即可更新站点。重构验收阶段只准备该文件，不推送、不激活、不触发运行。
