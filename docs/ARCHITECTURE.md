@@ -67,7 +67,7 @@ index.html                      根目录 Vite 入口页
 
 - **桌面**：`DesktopPlanner.vue` 渲染左侧悬浮规划卡片，包含 `SearchPanel`（桌面内联建议与快捷推荐）、`RouteSummaryContent`、`RouteSteps` 以及无路线时的电梯操作入口。
 - **手机**：`MobileTopBar.vue` 提供路线入口 pill 与设置按钮；`.bottom-dock` 按状态渲染 `MobileHomeCard`、`RoutePreviewCard` 或 `RouteErrorCard`。
-- 手机搜索抽屉与路线详情抽屉都由 `AdaptiveSheet.vue` 渲染。搜索抽屉默认展开、不自动聚焦输入框；点击输入框时折叠，`SearchPanel` 通过 Teleport 把建议浮层挂到 `.sheet-layer` 并锚定到输入框上方。`AdaptiveSheet` 监听 `visualViewport`，软键盘弹出时将抽屉底边贴到键盘上沿并改为按内容自适应高度（去掉键盘与输入区之间的空白）、取消高度过渡，建议浮层按可用空间限高；非键盘状态仍保持原有折叠 / 展开比例。路线详情抽屉支持折叠 / 展开与拖拽，点击步骤后收起并聚焦地图路段。
+- 手机搜索抽屉与路线详情抽屉都由 `AdaptiveSheet.vue` 渲染。搜索抽屉默认展开、不自动聚焦输入框；点击另一端字段只切换当前端点并更新下方默认推荐，保持展开且不唤起键盘，点选校门 / 常用地点后直接填入。点击当前激活输入框会立即同步聚焦（一次点击唤起键盘）并折叠抽屉，`SearchPanel` 通过 Teleport 把建议浮层挂到 `.sheet-layer` 并锚定到输入框上方；软键盘关闭或输入框失焦且搜索词为空时恢复展开并显示推荐地点。年级 / 班级快捷选择使用两个联动的 `<select>`（先选年级，再选对应班级），不再逐项铺开班级卡片。`AdaptiveSheet` 监听 `visualViewport`，软键盘弹出时将抽屉底边贴到键盘上沿并改为按内容自适应高度（去掉键盘与输入区之间的空白）、取消高度过渡，建议浮层按可用空间限高；非键盘状态仍保持原有折叠 / 展开比例。路线详情抽屉支持折叠 / 展开与拖拽，点击步骤后收起并聚焦地图路段。
 - 首次进入页面时起点 / 终点为空，不预填默认路线；只有搜索、地图点选或显式 `?start` / `?end` 参数才会设置端点并算路。
 
 ### NavigationSurface
@@ -135,7 +135,9 @@ index.html                      根目录 Vite 入口页
 手机搜索交互状态机：
 
 - 点击首页起点 / 终点打开搜索抽屉（`searchOpen=true`，默认 `searchSnap="expanded"`，不自动聚焦输入框）。
-- 点击 / 聚焦输入框时 `searchSnap="collapsed"`，`SearchPanel` 在输入框上方显示建议浮层；`abort` / 关闭按钮可关闭抽屉。
+- 手机端点击另一端点字段只切换 `activeTarget` 并保持 `searchSnap="expanded"`，不聚焦、不唤起键盘；下方推荐校门 / 年级班级 / 常用地点的标签与选中态随端点切换，点选后直接填入该端点。
+- 推荐校门之后是年级 / 班级联动下拉：`年级` 选项来自 `quickGrades`，`班级` 选项来自当前年级的 `quickClasses`，先选年级再选班级；选中班级直接填入当前端点。
+- 点击当前激活输入框时同步聚焦并设 `searchSnap="collapsed"`，`SearchPanel` 在输入框上方显示建议浮层；软键盘关闭（`visualViewport` 恢复）或输入框失焦且搜索词为空时恢复展开并重新显示推荐地点；`abort` / 关闭按钮可关闭抽屉。
 - 选中地点后，如果另一端为空则切到另一端并恢复展开；两端齐全则关闭抽屉并计算路线。
 - 桌面端保持内联建议与快捷推荐，文档 `pointerdown` 会收起桌面建议 / 快捷区。
 

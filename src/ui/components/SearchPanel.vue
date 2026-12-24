@@ -50,6 +50,11 @@ const overlayBottom = ref<number | null>(null);
 const overlayMaxHeight = ref<number | null>(null);
 const highlightIndex = ref(-1);
 let anchorRaf = 0;
+let viewportBaselineHeight = 0;
+let viewportBaselineWidth = 0;
+let keyboardWasOpen = false;
+let restoringQuick = false;
+let observedVisualViewport: VisualViewport | null = null;
 
 const queryText = computed(() => planner.query.trim());
 const hasQuery = computed(() => queryText.value.length > 0);
@@ -79,6 +84,11 @@ const activeGradeGroup = computed(
   () => planner.quickGrades.find((group) => group.grade === planner.grade) ?? planner.quickGrades[0]
 );
 const quickClasses = computed<QuickClassView[]>(() => activeGradeGroup.value?.classes ?? []);
+const selectedClassRoomNo = computed(() => {
+  const current = planner.activeTarget === "start" ? planner.start : planner.end;
+  if (!current) return "";
+  return quickClasses.value.find((cls) => cls.key === current.key)?.roomNo ?? "";
+});
 const targetLabel = computed(() => (planner.activeTarget === "start" ? "起点" : "终点"));
 const selectedKey = computed(() =>
   planner.activeTarget === "start" ? (planner.start?.key ?? "") : (planner.end?.key ?? "")
@@ -102,11 +112,13 @@ function optionId(index: number): string {
   return `${suggestionsId.value}-option-${index}`;
 }
 
-function focusInput(): void {
+function focusInputNow(): void {
+  inputEl.value?.focus({ preventScroll: true });
+}
+
+function focusInputAfterRender(): void {
   nextTick(() => {
-    const el = inputEl.value;
-    if (!el) return;
-    el.focus({ preventScroll: true });
+    focusInputNow();
   });
 }
 
@@ -114,6 +126,40 @@ function collapseForInput(): void {
   if (props.variant === "sheet" && planner.searchSnap !== "collapsed") {
     setSearchSnapFromUi("collapsed");
   }
+}
+
+function restoreQuickAfterKeyboard(): void {
+  if (props.variant !== "sheet" || restoringQuick) return;
+  if (!planner.searchOpen || planner.searchSnap !== "collapsed" || hasQuery.value) return;
+  restoringQuick = true;
+  setSearchSnapFromUi("expanded");
+  const el = inputEl.value;
+  if (el && document.activeElement === el) el.blur();
+  restoringQuick = false;
+}
+
+function syncKeyboardViewport(): void {
+  if (props.variant !== "sheet") return;
+  const width = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1);
+  const layoutHeight = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
+  if (width !== viewportBaselineWidth) {
+    viewportBaselineWidth = width;
+    viewportBaselineHeight = layoutHeight;
+    keyboardWasOpen = false;
+    return;
+  }
+  if (layoutHeight > viewportBaselineHeight) viewportBaselineHeight = layoutHeight;
+  const visibleHeight = Math.max(1, window.visualViewport?.height ?? layoutHeight);
+  if (viewportBaselineHeight - visibleHeight > 80) {
+    keyboardWasOpen = true;
+  } else if (keyboardWasOpen) {
+    keyboardWasOpen = false;
+    restoreQuickAfterKeyboard();
+  }
+}
+
+function onInputBlur(): void {
+  if (props.variant === "sheet") restoreQuickAfterKeyboard();
 }
 
 function updateOverlayAnchor(): void {
@@ -177,6 +223,12 @@ onMounted(() => {
         startOverlayAnchorLoop();
       });
     }
+    syncKeyboardViewport();
+    observedVisualViewport = window.visualViewport;
+    observedVisualViewport?.addEventListener("resize", syncKeyboardViewport);
+    observedVisualViewport?.addEventListener("scroll", syncKeyboardViewport);
+    window.addEventListener("resize", syncKeyboardViewport);
+    window.addEventListener("orientationchange", syncKeyboardViewport);
     return;
   }
   document.addEventListener("pointerdown", onDocumentPointerDown, true);
@@ -186,6 +238,12 @@ onBeforeUnmount(() => {
   stopOverlayAnchorLoop();
   if (props.variant === "desktop") {
     document.removeEventListener("pointerdown", onDocumentPointerDown, true);
+  } else {
+    observedVisualViewport?.removeEventListener("resize", syncKeyboardViewport);
+    observedVisualViewport?.removeEventListener("scroll", syncKeyboardViewport);
+    observedVisualViewport = null;
+    window.removeEventListener("resize", syncKeyboardViewport);
+    window.removeEventListener("orientationchange", syncKeyboardViewport);
   }
 });
 
@@ -219,24 +277,43 @@ watch(
 watch(
   () => planner.activeTarget,
   () => {
-    if (props.variant === "desktop" && planner.quickOpen) focusInput();
+    if (props.variant === "desktop" && planner.quickOpen) focusInputAfterRender();
   }
 );
 
+function blurActiveSearchInput(): void {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active.classList.contains("search-input")) active.blur();
+}
+
 function activateField(target: SearchTarget): void {
   setSearchTargetFromUi(target);
-  collapseForInput();
-  focusInput();
+  if (props.variant === "sheet") {
+    // 手机端切换起点 / 终点只更新下方默认推荐，保持展开且不唤起键盘
+    setSearchSnapFromUi("expanded");
+    blurActiveSearchInput();
+    return;
+  }
+  focusInputAfterRender();
 }
 
 function onFieldClick(field: SearchTarget, event: MouseEvent): void {
   const target = event.target as HTMLElement | null;
   if (target?.closest("button")) return;
+  if (props.variant === "sheet") {
+    if (planner.activeTarget !== field) {
+      activateField(field);
+      return;
+    }
+    // 点击当前激活输入框一次即聚焦并唤起键盘
+    focusInputNow();
+    collapseForInput();
+    return;
+  }
   if (planner.activeTarget !== field) {
     setSearchTargetFromUi(field);
   }
-  collapseForInput();
-  focusInput();
+  focusInputAfterRender();
 }
 
 function onInputFocus(): void {
@@ -305,13 +382,13 @@ function onInputKeydown(event: KeyboardEvent): void {
 function onClearQuery(): void {
   clearSearchQueryFromUi();
   highlightIndex.value = -1;
-  focusInput();
+  focusInputNow();
 }
 
 function chooseExample(term: string): void {
   setSearchQueryFromUi(term);
   highlightIndex.value = -1;
-  focusInput();
+  focusInputNow();
 }
 
 function onSelectHit(hit: SearchHitView): void {
@@ -324,8 +401,8 @@ function onSelectGate(gate: QuickGateView): void {
   focusSheetPanelIfNeeded();
 }
 
-function onSelectClass(cls: QuickClassView): void {
-  choosePlaceFromUi({ kind: "class", grade: planner.grade, roomNo: cls.roomNo });
+function onSelectClass(roomNo: string): void {
+  choosePlaceFromUi({ kind: "class", grade: planner.grade, roomNo });
   focusSheetPanelIfNeeded();
 }
 
@@ -336,7 +413,7 @@ function onSelectCommon(place: QuickPlaceView): void {
 
 function onSwap(): void {
   swapEndpointsFromUi();
-  if (props.variant === "desktop" && planner.quickOpen) focusInput();
+  if (props.variant === "desktop" && planner.quickOpen) focusInputAfterRender();
 }
 
 function onMapPick(target: SearchTarget): void {
@@ -347,8 +424,14 @@ function onOverlayClose(): void {
   closeSearchSheetFromUi();
 }
 
-function onGradeChange(grade: string): void {
-  setSearchGradeFromUi(grade);
+function onGradeSelect(event: Event): void {
+  const grade = (event.target as HTMLSelectElement).value;
+  if (grade) setSearchGradeFromUi(grade);
+}
+
+function onClassSelect(event: Event): void {
+  const roomNo = (event.target as HTMLSelectElement).value;
+  if (roomNo) onSelectClass(roomNo);
 }
 
 function hitIcon(hit: SearchHitView) {
@@ -399,6 +482,7 @@ function unmappedText(): string {
                 :placeholder="placeholderFor('start')"
                 aria-label="搜索起点"
                 @focus="onInputFocus"
+                @blur="onInputBlur"
                 @input="onInput"
                 @keydown="onInputKeydown"
               />
@@ -457,6 +541,7 @@ function unmappedText(): string {
                 :placeholder="placeholderFor('end')"
                 aria-label="搜索终点"
                 @focus="onInputFocus"
+                @blur="onInputBlur"
                 @input="onInput"
                 @keydown="onInputKeydown"
               />
@@ -627,39 +712,27 @@ function unmappedText(): string {
 
       <section class="quick-section" aria-label="年级与班级快捷选择">
         <div class="section-heading">
-          <span class="section-eyebrow">年级 / 班级快捷选择</span>
+          <span class="section-eyebrow">选择年级与班级</span>
           <span class="section-count">设为{{ targetLabel }}</span>
         </div>
-        <div class="grade-tabs" role="tablist" aria-label="选择年级">
-          <button
-            v-for="group in planner.quickGrades"
-            :key="group.grade"
-            type="button"
-            role="tab"
-            class="grade-tab"
-            :class="{ 'is-active': planner.grade === group.grade }"
-            :aria-selected="planner.grade === group.grade"
-            @click="onGradeChange(group.grade)"
-          >
-            {{ group.grade }}
-          </button>
-        </div>
-        <div class="class-grid">
-          <button
-            v-for="cls in quickClasses"
-            :key="cls.key"
-            type="button"
-            class="class-card"
-            :class="{ 'is-selected': selectedKey === cls.key }"
-            :aria-label="`设为${targetLabel}：${cls.name}，${cls.building} ${cls.floorName}`"
-            @click="onSelectClass(cls)"
-          >
-            <span class="class-card-icon" aria-hidden="true"><GraduationCap :size="16" /></span>
-            <span class="class-card-body">
-              <span class="class-card-name">{{ cls.name }}</span>
-              <span class="class-card-meta"> {{ cls.building }} · {{ cls.floorName }} · {{ cls.roomNo }} </span>
-            </span>
-          </button>
+        <div class="class-picker">
+          <label class="class-picker-field">
+            <span class="class-picker-label">年级</span>
+            <select class="class-picker-select" aria-label="年级" :value="planner.grade" @change="onGradeSelect">
+              <option v-for="group in planner.quickGrades" :key="group.grade" :value="group.grade">
+                {{ group.grade }}
+              </option>
+            </select>
+          </label>
+          <label class="class-picker-field">
+            <span class="class-picker-label">班级</span>
+            <select class="class-picker-select" aria-label="班级" :value="selectedClassRoomNo" @change="onClassSelect">
+              <option value="">选择班级</option>
+              <option v-for="cls in quickClasses" :key="cls.key" :value="cls.roomNo">
+                {{ cls.name }}
+              </option>
+            </select>
+          </label>
         </div>
       </section>
 

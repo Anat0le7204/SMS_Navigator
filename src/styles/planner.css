@@ -825,94 +825,47 @@
   text-overflow: ellipsis;
 }
 
-.grade-tabs {
-  display: inline-flex;
-  gap: 2px;
-  margin-bottom: 8px;
-  padding: 3px;
-  border-radius: 12px;
-  background: var(--color-surface-muted);
-}
-
-.grade-tab {
-  height: 30px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--color-ink-muted);
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.grade-tab.is-active {
-  background: var(--color-surface);
-  color: var(--color-brand-700);
-  box-shadow: 0 2px 6px color-mix(in srgb, var(--color-ink) 8%, transparent);
-}
-
-.class-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
-}
-
-.class-card {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 9px;
-  border: 1px solid var(--color-line-soft);
-  border-radius: 14px;
-  background: var(--color-surface);
-  text-align: left;
-  transition:
-    background 0.16s,
-    border-color 0.16s;
-}
-
-.class-card:hover {
-  background: var(--color-surface-soft);
-  border-color: var(--color-line-strong);
-}
-
-.gate-card.is-selected,
-.class-card.is-selected {
+.gate-card.is-selected {
   background: var(--color-brand-50);
   border-color: color-mix(in srgb, var(--color-brand-600) 45%, transparent);
 }
 
-.class-card-icon {
-  flex: none;
-  width: 30px;
-  height: 30px;
-  border-radius: 10px;
-  background: var(--color-route-soft);
-  color: var(--color-route-strong);
+.class-picker {
   display: grid;
-  place-items: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
-.class-card-body {
-  flex: 1;
-  min-width: 0;
+.class-picker-field {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-}
-
-.class-card-name {
-  font-size: 12.5px;
-  font-weight: 700;
-}
-
-.class-card-meta {
+  gap: 4px;
+  min-width: 0;
   font-size: 10.5px;
   color: var(--color-ink-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+.class-picker-label {
+  font-weight: 600;
+}
+
+.class-picker-select {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid var(--color-line);
+  border-radius: 11px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  outline: none;
+  cursor: pointer;
+}
+
+.class-picker-select:focus {
+  border-color: var(--color-brand-500);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand-600) 12%, transparent);
 }
 
 /* ================= 路线摘要 ================= */

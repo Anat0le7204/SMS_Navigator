@@ -144,10 +144,17 @@ test.describe("桌面端：搜索与起终点选择", () => {
 
     await page.getByRole("button", { name: "编辑终点" }).click();
     await expect(page.getByRole("region", { name: "年级与班级快捷选择" })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "高一", exact: true })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "高二", exact: true })).toBeVisible();
-    await page.getByRole("tab", { name: "高二", exact: true }).click();
-    await page.getByRole("button", { name: /设为终点：高二\(1\)班/ }).click();
+    const gradeSelect = page.getByRole("combobox", { name: "年级" });
+    const classSelect = page.getByRole("combobox", { name: "班级" });
+    await expect(gradeSelect).toHaveValue("高一");
+    await expect(classSelect).toHaveValue("C520");
+    await expect(classSelect.locator("option", { hasText: "高一(1)班" })).toHaveCount(1);
+    await expect(classSelect.locator("option", { hasText: "高二(1)班" })).toHaveCount(0);
+    await gradeSelect.selectOption("高二");
+    await expect(gradeSelect).toHaveValue("高二");
+    await expect(classSelect).toHaveValue("");
+    await expect(classSelect.locator("option", { hasText: "高二(1)班" })).toHaveCount(1);
+    await classSelect.selectOption("A301");
     await expect(page.getByRole("button", { name: "编辑终点" })).toContainText("A301 高二(1)班");
     await expect(summary).toBeVisible();
     await expect(summary).toContainText(/换层/);

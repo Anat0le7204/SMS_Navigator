@@ -1,11 +1,44 @@
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
+import type { Page } from "@playwright/test";
 import { expect, test } from "./support/fixtures";
 
 const screenshotDir = resolve(process.env.PLANNER_SEARCH_SCREENSHOT_DIR || "artifacts/planner-search");
 mkdirSync(screenshotDir, { recursive: true });
 
 const NO_PROMPT = "compass=unsupported";
+
+async function installVisualKeyboardMock(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const viewport = new EventTarget();
+    let height = window.innerHeight;
+    let offsetTop = 0;
+    Object.defineProperties(viewport, {
+      width: { get: () => window.innerWidth },
+      height: { get: () => height },
+      offsetTop: { get: () => offsetTop },
+      offsetLeft: { get: () => 0 },
+      pageTop: { get: () => offsetTop },
+      pageLeft: { get: () => 0 },
+      scale: { get: () => 1 }
+    });
+    Object.defineProperty(window, "visualViewport", {
+      configurable: true,
+      get: () => viewport
+    });
+    (window as Window & { __setVirtualKeyboard?: (open: boolean) => void }).__setVirtualKeyboard = (open) => {
+      height = window.innerHeight - (open ? 336 : 0);
+      offsetTop = 0;
+      viewport.dispatchEvent(new Event("resize"));
+    };
+  });
+}
+
+async function setVisualKeyboard(page: Page, open: boolean): Promise<void> {
+  await page.evaluate((isOpen) => {
+    (window as Window & { __setVirtualKeyboard?: (open: boolean) => void }).__setVirtualKeyboard?.(isOpen);
+  }, open);
+}
 
 test.describe("桌面端：Planner / Search 新表面", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -121,8 +154,11 @@ test.describe("手机端：Planner / Search 新表面", () => {
     await expect(page.getByRole("region", { name: "年级与班级快捷选择" })).toBeVisible();
     await expect(page.getByRole("region", { name: "常用地点" })).toBeVisible();
     await expect(page.getByRole("button", { name: "设为终点：南门", exact: true })).toBeVisible();
-    await expect(page.getByRole("tab", { name: "高一", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: /设为终点：高一\(1\)班/ })).toBeVisible();
+    const gradeSelect = page.getByRole("combobox", { name: "年级" });
+    const classSelect = page.getByRole("combobox", { name: "班级" });
+    await expect(gradeSelect).toHaveValue("高一");
+    await expect(classSelect).toHaveValue("");
+    await expect(classSelect.locator("option", { hasText: "高一(1)班" })).toHaveCount(1);
     await page.screenshot({
       path: resolve(screenshotDir, "mobile-search-recommend.png"),
       animations: "disabled"
@@ -164,6 +200,65 @@ test.describe("手机端：Planner / Search 新表面", () => {
     await page.getByRole("button", { name: "设为起点：南门", exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole("region", { name: "路线预览摘要" })).toBeVisible();
+  });
+
+  test("起终点切换默认推荐、选择校门直接填入且不唤起键盘", async ({ page }) => {
+    await page.goto(`/?${NO_PROMPT}`);
+    const home = page.getByRole("region", { name: "开始规划路线" });
+    await home.getByRole("button", { name: "起点：选择起点" }).click();
+    const dialog = page.getByRole("dialog", { name: "规划路线" });
+    await expect(dialog).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "搜索起点" })).not.toBeFocused();
+    await expect(page.getByRole("button", { name: "设为起点：南门", exact: true })).toBeVisible();
+
+    await page.getByRole("button", { name: "编辑终点" }).click();
+    const endInput = page.getByRole("combobox", { name: "搜索终点" });
+    await expect(endInput).toBeVisible();
+    await expect(endInput).not.toBeFocused();
+    await expect(page.getByRole("region", { name: "推荐校门" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "设为终点：南门", exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "年级与班级快捷选择" })).toBeVisible();
+
+    await page.getByRole("button", { name: "设为终点：南门", exact: true }).click();
+    await expect(page.getByRole("button", { name: "编辑终点" })).toContainText("南门");
+    await expect(page.getByRole("region", { name: "推荐校门" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "设为起点：东门", exact: true })).toBeVisible();
+    const startInput = page.getByRole("combobox", { name: "搜索起点" });
+    await expect(startInput).toBeVisible();
+    await expect(startInput).not.toBeFocused();
+
+    await page.getByRole("button", { name: "设为起点：东门", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    const summary = page.getByRole("region", { name: "路线预览摘要" });
+    await expect(summary).toBeVisible();
+    await expect(summary).toContainText("东门");
+    await expect(summary).toContainText("南门");
+  });
+
+  test("点击输入框一次即可聚焦，关闭软键盘后恢复推荐地点", async ({ page }) => {
+    await installVisualKeyboardMock(page);
+    await page.goto(`/?${NO_PROMPT}`);
+    const home = page.getByRole("region", { name: "开始规划路线" });
+    await home.getByRole("button", { name: "终点：选择终点" }).click();
+    const dialog = page.getByRole("dialog", { name: "规划路线" });
+    await expect(dialog).toBeVisible();
+    const input = page.getByRole("combobox", { name: "搜索终点" });
+    await expect(input).not.toBeFocused();
+
+    await input.click();
+    await expect(input).toBeFocused();
+    await expect(page.getByRole("region", { name: "推荐校门" })).toHaveCount(0);
+
+    await setVisualKeyboard(page, true);
+    await expect(input).toBeFocused();
+    await expect(page.getByRole("region", { name: "推荐校门" })).toHaveCount(0);
+
+    await setVisualKeyboard(page, false);
+    await expect(page.getByRole("region", { name: "推荐校门" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "年级与班级快捷选择" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "常用地点" })).toBeVisible();
+    await expect(input).not.toBeFocused();
+    await expect(dialog).toBeVisible();
   });
 
   test("搜索建议浮层：无结果空态、示例 chips、清空消失与关闭按钮", async ({ page }) => {
@@ -271,29 +366,7 @@ test.describe("手机端：Planner / Search 新表面", () => {
   });
 
   test("软键盘弹出（visualViewport 缩小）时搜索抽屉与输入框上浮到键盘上方", async ({ page }) => {
-    await page.addInitScript(() => {
-      const viewport = new EventTarget();
-      let height = window.innerHeight;
-      let offsetTop = 0;
-      Object.defineProperties(viewport, {
-        width: { get: () => window.innerWidth },
-        height: { get: () => height },
-        offsetTop: { get: () => offsetTop },
-        offsetLeft: { get: () => 0 },
-        pageTop: { get: () => offsetTop },
-        pageLeft: { get: () => 0 },
-        scale: { get: () => 1 }
-      });
-      Object.defineProperty(window, "visualViewport", {
-        configurable: true,
-        get: () => viewport
-      });
-      (window as Window & { __setVirtualKeyboard?: (open: boolean) => void }).__setVirtualKeyboard = (open) => {
-        height = window.innerHeight - (open ? 336 : 0);
-        offsetTop = 0;
-        viewport.dispatchEvent(new Event("resize"));
-      };
-    });
+    await installVisualKeyboardMock(page);
 
     await page.goto(`/?${NO_PROMPT}`);
     const home = page.getByRole("region", { name: "开始规划路线" });
@@ -306,9 +379,7 @@ test.describe("手机端：Planner / Search 新表面", () => {
     const overlay = page.getByRole("region", { name: /搜索建议/ });
     await expect(overlay).toBeVisible();
 
-    await page.evaluate(() => {
-      (window as Window & { __setVirtualKeyboard?: (open: boolean) => void }).__setVirtualKeyboard?.(true);
-    });
+    await setVisualKeyboard(page, true);
     const keyboardTop = await page.evaluate(() => window.visualViewport?.height ?? window.innerHeight);
     expect(keyboardTop).toBe(844 - 336);
 
