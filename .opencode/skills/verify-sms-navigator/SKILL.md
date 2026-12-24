@@ -80,7 +80,7 @@ Conventions:
 - `open --user-agent "<UA>"` overrides the browser user agent for that run's future commands and page loads (useful for the WeChat in-app browser branch).
 - `wait --js` polls until the expression is truthy; use it for route summary, settings, navigation, preview and async checks.
 - Observe the public UI or documented hooks (`window.__navStatus()`, `window.__compassCheck`, `window.__compassSetHeading(deg)`); never reach into Vue component internals or private state.
-- Existing non-PDR URL parameters are useful preconditions: `?demo=0`, `?start=南门&end=D202`, `?f=L2&z=1.2&cx=4000&cy=4000`, `?nav=1`, `?compass=sim&heading=90`, `?compass=check`, `?compass=denied`, `?compass=unsupported`, `?compass=prompt`, `?perf=1`. Use `compass=unsupported` for deterministic non-compass recipes.
+- Existing non-PDR URL parameters are useful preconditions: `?start=南门&end=D202`, `?f=L2&z=1.2&cx=4000&cy=4000`, `?nav=1`, `?compass=sim&heading=90`, `?compass=check`, `?compass=denied`, `?compass=unsupported`, `?compass=prompt`, `?perf=1`. The default page opens with empty endpoints (no route); use `compass=unsupported` for deterministic non-compass recipes.
 - Keep the viewport fixed for a recipe; a mobile recipe needs `--width 390 --height 844 --mobile`. Desktop/mobile layout switches at 981/980px (see `src/ui/viewport.ts`).
 - A run's Chrome profile persists across `open` calls, so `localStorage` changes carry over within the run. Use a new `run-dir` for a clean baseline.
 

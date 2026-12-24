@@ -47,6 +47,7 @@ const fieldsWrapEl = ref<HTMLDivElement | null>(null);
 /** 手机搜索建议浮层挂载点：.sheet-layer（与 .bottom-sheet 同级，不受抽屉 overflow 裁剪） */
 const overlayTarget = shallowRef<HTMLElement | null>(null);
 const overlayBottom = ref<number | null>(null);
+const overlayMaxHeight = ref<number | null>(null);
 const highlightIndex = ref(-1);
 let anchorRaf = 0;
 
@@ -67,9 +68,12 @@ const showSuggestions = computed(() => {
   if (props.variant === "desktop") return !planner.desktopSuggestDismissed;
   return showSheetOverlay.value;
 });
-const overlayStyle = computed(() =>
-  props.variant === "sheet" && overlayBottom.value !== null ? { bottom: `${overlayBottom.value}px` } : undefined
-);
+const overlayStyle = computed(() => {
+  if (props.variant !== "sheet" || overlayBottom.value === null) return undefined;
+  const style: Record<string, string> = { bottom: `${overlayBottom.value}px` };
+  if (overlayMaxHeight.value !== null) style.maxHeight = `${overlayMaxHeight.value}px`;
+  return style;
+});
 
 const activeGradeGroup = computed(
   () => planner.quickGrades.find((group) => group.grade === planner.grade) ?? planner.quickGrades[0]
@@ -119,10 +123,18 @@ function updateOverlayAnchor(): void {
   const layerRect = layer.getBoundingClientRect();
   const fieldsRect = fields.getBoundingClientRect();
   if (layerRect.height <= 0 || fieldsRect.width <= 0) return;
-  // 浮层底边位于起点/终点输入框上方 6px，随抽屉高度过渡实时跟随
+  // 浮层底边位于起点/终点输入框上方 6px，随抽屉高度过渡与软键盘上浮实时跟随
   const bottom = Math.round((layerRect.bottom - fieldsRect.top + 6) * 10) / 10;
   if (Number.isFinite(bottom) && bottom > 0 && bottom !== overlayBottom.value) {
     overlayBottom.value = bottom;
+  }
+  // 可用高度受输入框上方剩余空间限制，键盘弹出时避免建议浮层溢出到可视区外
+  const visibleHeight = window.visualViewport?.height ?? window.innerHeight;
+  const visibleTop = Math.max(layerRect.top, 0);
+  const available = Math.floor(fieldsRect.top - visibleTop - 12);
+  const maxHeight = Math.max(0, Math.min(320, Math.round(visibleHeight * 0.42), available));
+  if (maxHeight !== overlayMaxHeight.value) {
+    overlayMaxHeight.value = maxHeight;
   }
 }
 
@@ -190,6 +202,7 @@ watch(
     } else {
       stopOverlayAnchorLoop();
       overlayBottom.value = null;
+      overlayMaxHeight.value = null;
     }
   },
   { flush: "post" }

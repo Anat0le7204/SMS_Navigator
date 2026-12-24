@@ -17,7 +17,7 @@ Route planning lets a campus user search or pick a start and end place (classroo
 - Desktop: type a classroom number, class or place name into the start or end field in the left planner panel and choose a suggestion; or use the gate cards / class quick picker / map-pick buttons.
 - Mobile: tap `起点：选择起点` or `终点：选择终点` in the bottom `深圳中学导航` card to open the `规划路线` drawer; choose a recommended gate/class or type into the field.
 - Use the floor rail (`L1`–`L15`, `室外`, `B1`, etc.) to change floors; use `整层` / `全程` to refit.
-- Open the app with URL parameters such as `?demo=0` (no sample route) or `?start=南门&end=D202`.
+- The app opens with empty start / end points by default; use URL parameters such as `?start=南门&end=D202` to prefill them.
 
 ## Driving it with sms-verify
 
@@ -26,11 +26,11 @@ Preconditions:
 - `doctor --run-dir "$RUN"` printed `DOCTOR PASS`.
 - Desktop viewport (default `1440x900`), fresh run dir for clean state.
 
-- **Open empty planner.** Run `python3 "$HARNESS" open --run-dir "$RUN" --path "/?demo=0&compass=unsupported"`. Wait for `document.querySelector('[aria-label="路线规划面板"]') !== null`; the empty state shows `选择起点和终点`, and no route summary `[aria-label="路线摘要"]` exists.
+- **Open empty planner.** Run `python3 "$HARNESS" open --run-dir "$RUN" --path "/?compass=unsupported"`. Wait for `document.querySelector('[aria-label="路线规划面板"]') !== null`; the empty state shows `选择起点和终点`, and no route summary `[aria-label="路线摘要"]` exists.
 - **Search start.** Click `--role combobox --name "搜索起点"`, run `fill --role combobox --name "搜索起点" --value "南门"`, and wait for `document.querySelector('[aria-label^="搜索建议"]') !== null`. Choose a suggestion with `click --role option --name-contains "南门"`; the start input is replaced by `编辑起点` showing `南门`.
 - **Choose end.** Run `fill --role combobox --name "搜索终点" --value "D202"`, wait for search suggestions, then choose `--role option --name-contains "D202"`. The end field shows the D202 room name and `document.querySelector('[aria-label="路线摘要"]')` appears.
 - **Confirm route summary.** Read `text --selector '[aria-label="路线摘要"]'`: it contains `378米`, `约 5 分钟`, `跨 1 层`, `换层 1 次`, `楼梯 1 次`, `L1`, `L2`, and `开始导航`. Verify the map rendered a route: `document.querySelectorAll('#floorLayer path').length > 0`, `document.querySelectorAll('#routeLayer path').length > 0`, and `document.querySelectorAll('#markerLayer .mk').length === 2`.
-- **Class quick pick.** Open `/?demo=0&compass=unsupported`, click the end field if needed and inspect `[aria-label="年级与班级快捷选择"]`; choose `--role button --name-contains "设为终点：高一(1)班"`. The same class search accepts `高一(1)班` and `高一1班`.
+- **Class quick pick.** Open `/?compass=unsupported`, click the end field if needed and inspect `[aria-label="年级与班级快捷选择"]`; choose `--role button --name-contains "设为终点：高一(1)班"`. The same class search accepts `高一(1)班` and `高一1班`.
 - **Switch floor / fit.** With a route visible, click `--role button --name "L2"` and check `#rail button[data-f="L2"]` has class `active`; click `--role button --name "全程"` and verify the summary remains visible and `#scaleText` is non-empty.
 - **Same endpoint.** Open `/?start=南门&end=南门&compass=unsupported` and wait for `document.querySelector('#toast').classList.contains('show')`. `#toast` reads `起点和终点相同，请更换其中一个`, and no route summary is shown.
 - **Proof.** Capture `aria` and `screenshot` to `artifacts/verify/plan-route/` while the route summary is visible; retain the summary text output alongside them.
@@ -38,7 +38,7 @@ Preconditions:
 ## Gotchas
 
 - Desktop search suggestions appear inline in the planner card; mobile search suggestions appear in a floating overlay above the fields inside the shared drawer.
-- On mobile, `规划路线` opens expanded without focusing the input. Clicking the input collapses the drawer and shows the suggestion overlay; selecting one endpoint expands the drawer again for the other endpoint.
+- On mobile, `规划路线` opens expanded without focusing the input. Clicking the input collapses the drawer and lifts it above the virtual keyboard via `visualViewport`; the suggestion overlay stays above the fields within the visible area. Selecting one endpoint expands the drawer again for the other endpoint.
 - `compass=unsupported` avoids auto permission prompts in headless Chrome; omit it only when testing compass authorization.
 - `state` is private inside the TypeScript modules; assert through DOM/ARIA text, classes, URL parameters and documented public hooks only.
 - Desktop and mobile layouts differ: use the default desktop viewport for this recipe and the mobile recipe for phone layout.

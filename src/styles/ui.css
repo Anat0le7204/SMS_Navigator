@@ -29,7 +29,10 @@ body.ui-modal-open {
 /* ================= 共享底部抽屉（手机） ================= */
 .sheet-layer {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100dvh;
   z-index: 80;
   display: flex;
   align-items: flex-end;
@@ -63,6 +66,11 @@ body.ui-modal-open {
 .bottom-sheet.is-dragging {
   transition: none;
   user-select: none;
+}
+
+/* 软键盘弹出时立即贴合键盘上沿，不等待抽屉高度过渡完成 */
+.sheet-layer.is-keyboard-open .bottom-sheet {
+  transition: none;
 }
 
 .sheet-grabber-wrap {

@@ -67,7 +67,8 @@ index.html                      根目录 Vite 入口页
 
 - **桌面**：`DesktopPlanner.vue` 渲染左侧悬浮规划卡片，包含 `SearchPanel`（桌面内联建议与快捷推荐）、`RouteSummaryContent`、`RouteSteps` 以及无路线时的电梯操作入口。
 - **手机**：`MobileTopBar.vue` 提供路线入口 pill 与设置按钮；`.bottom-dock` 按状态渲染 `MobileHomeCard`、`RoutePreviewCard` 或 `RouteErrorCard`。
-- 手机搜索抽屉与路线详情抽屉都由 `AdaptiveSheet.vue` 渲染。搜索抽屉默认展开、不自动聚焦输入框；点击输入框时折叠，`SearchPanel` 通过 Teleport 把建议浮层挂到 `.sheet-layer` 并锚定到输入框上方。路线详情抽屉支持折叠 / 展开与拖拽，点击步骤后收起并聚焦地图路段。
+- 手机搜索抽屉与路线详情抽屉都由 `AdaptiveSheet.vue` 渲染。搜索抽屉默认展开、不自动聚焦输入框；点击输入框时折叠，`SearchPanel` 通过 Teleport 把建议浮层挂到 `.sheet-layer` 并锚定到输入框上方。`AdaptiveSheet` 监听 `visualViewport`，软键盘弹出时将抽屉底边抬到键盘上沿（保持抽屉原有高度比例）并立即取消高度过渡，建议浮层按可用空间限高。路线详情抽屉支持折叠 / 展开与拖拽，点击步骤后收起并聚焦地图路段。
+- 首次进入页面时起点 / 终点为空，不预填默认路线；只有搜索、地图点选或显式 `?start` / `?end` 参数才会设置端点并算路。
 
 ### NavigationSurface
 
@@ -79,7 +80,7 @@ index.html                      根目录 Vite 入口页
 
 ## 4. 共享组件与视觉令牌
 
-- `src/ui/components/AdaptiveSheet.vue`：手机底部抽屉（Pointer Events 拖拽、速度 / 距离吸附、折叠 / 展开、遮罩、`Esc`、Tab 焦点陷阱与焦点恢复，背景滚动锁）与桌面 `BaseDialog` 的适配层。
+- `src/ui/components/AdaptiveSheet.vue`：手机底部抽屉（Pointer Events 拖拽、速度 / 距离吸附、折叠 / 展开、遮罩、`Esc`、Tab 焦点陷阱与焦点恢复，背景滚动锁；监听 `visualViewport` 在软键盘弹出时上浮到键盘上方）与桌面 `BaseDialog` 的适配层。
 - `src/ui/components/BaseDialog.vue`：Reka UI Dialog 的共享桌面弹窗外壳（标题 / 描述 / 关闭按钮 / 焦点入口）。
 - 路线相关组件：`RouteSummaryContent`、`RoutePreviewCard`、`RouteDetails`、`RouteSteps`、`RouteErrorCard`、`RouteThumb`，步骤图标与类型标签由 `routeStepVisuals.ts` 统一推导。
 - 视觉令牌：`src/styles/theme.css` 使用 Tailwind CSS 4 的 `@theme` 定义品牌青、路线蓝、起终点绿 / 红、画布 / 表面 / 文字 / 线条 / 危险 / 警告 / 遮罩语义色、阴影、字号、圆角与间距；`ui.css` 把 Vant 主色映射为品牌青。Vue 表面样式与组件只能引用语义令牌（或 `color-mix()` 组合），不得硬编码颜色；`npm run check:tokens` 强制检查，地图渲染调色板（`map.css`）与令牌定义（`theme.css`）是唯一例外。
@@ -192,9 +193,9 @@ Zod 仅被 schema 校验入口和测试引用，客户端业务模块只使用 `
 
 | 参数 | 作用 |
 |---|---|
+| 无参数 | 起点 / 终点为空，不预填示例路线 |
 | `?start=南门&end=D202` | 按搜索词预填起点 / 终点 |
 | `?f=L2&z=1.2&cx=4000&cy=4000` | 指定初始楼层、缩放与中心（无 `z` 时按楼层取景） |
-| `?demo=0` | 关闭默认「南门 → D202」示例路线 |
 | `?nav=1` | 有路线时载入后直接进入导航模式 |
 | `?perf=1` | 旋转逐帧间隔写入页面标题 |
 | `?compass=sim&heading=90` | 模拟指南针支持并固定朝向 90° |

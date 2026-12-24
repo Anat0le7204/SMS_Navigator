@@ -4,9 +4,24 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 const NO_PROMPT = "compass=unsupported";
 
-test.describe("桌面端：默认路线与路线规划", () => {
-  test("默认示例路线（南门 → D202）渲染摘要、地图路线与楼层标记", async ({ page }) => {
+test.describe("桌面端：起终点与路线规划", () => {
+  test("默认进入不预填起点和终点", async ({ page }) => {
     await page.goto(`/?${NO_PROMPT}`);
+
+    const planner = page.getByRole("complementary", { name: "路线规划面板" });
+    await expect(planner).toBeVisible();
+    const startInput = page.getByRole("combobox", { name: "搜索起点" });
+    await expect(startInput).toHaveAttribute("placeholder", /^搜索起点/);
+    await expect(startInput).toHaveValue("");
+    const endButton = page.getByRole("button", { name: "编辑终点" });
+    await expect(endButton).toContainText("选择终点");
+    await expect(page.getByRole("region", { name: "路线摘要" })).toHaveCount(0);
+    await expect(planner).toContainText("选择起点和终点后开始规划路线。");
+    await expect(page.locator("#routeLayer .route-line")).toHaveCount(0);
+  });
+
+  test("URL 指定起终点（南门 → D202）渲染摘要、地图路线与楼层标记", async ({ page }) => {
+    await page.goto(`/?start=南门&end=D202&${NO_PROMPT}`);
 
     const planner = page.getByRole("complementary", { name: "路线规划面板" });
     await expect(planner).toBeVisible();
@@ -44,7 +59,7 @@ test.describe("桌面端：默认路线与路线规划", () => {
   });
 
   test("同起终点给出提示与错误态并清空路线", async ({ page }) => {
-    await page.goto(`/?demo=0&start=南门&end=南门&${NO_PROMPT}`);
+    await page.goto(`/?start=南门&end=南门&${NO_PROMPT}`);
 
     const toast = page.locator("#toast");
     await expect(toast).toHaveClass(/show/);
@@ -59,7 +74,7 @@ test.describe("桌面端：默认路线与路线规划", () => {
 
 test.describe("桌面端：搜索与起终点选择", () => {
   test("校门推荐、教室号与房间名搜索均可选点并规划路线", async ({ page }) => {
-    await page.goto(`/?demo=0&${NO_PROMPT}`);
+    await page.goto(`/?${NO_PROMPT}`);
     await expect(page.getByRole("region", { name: "路线摘要" })).toHaveCount(0);
 
     await page.getByRole("combobox", { name: "搜索起点" }).click();
@@ -100,7 +115,7 @@ test.describe("桌面端：搜索与起终点选择", () => {
   });
 
   test("班级搜索忽略括号，并与年级班级快速选择器一致", async ({ page }) => {
-    await page.goto(`/?demo=0&${NO_PROMPT}`);
+    await page.goto(`/?${NO_PROMPT}`);
     await page.getByRole("combobox", { name: "搜索起点" }).click();
     await page.getByRole("button", { name: "设为起点：南门", exact: true }).click();
 
@@ -139,7 +154,7 @@ test.describe("桌面端：搜索与起终点选择", () => {
   });
 
   test("键盘选择建议、无结果提示、未映射房间提示与交换起终点", async ({ page }) => {
-    await page.goto(`/?demo=0&${NO_PROMPT}`);
+    await page.goto(`/?${NO_PROMPT}`);
     await page.getByRole("combobox", { name: "搜索起点" }).click();
     await page.getByRole("button", { name: "设为起点：南门", exact: true }).click();
 
@@ -186,7 +201,7 @@ test.describe("桌面端：搜索与起终点选择", () => {
   });
 
   test("地图点选起点可吸附到房间，点到楼层平面外给出提示", async ({ page }) => {
-    await page.goto(`/?demo=0&f=L2&z=1.2&cx=4045&cy=4158.8&${NO_PROMPT}`);
+    await page.goto(`/?f=L2&z=1.2&cx=4045&cy=4158.8&${NO_PROMPT}`);
     await page.getByRole("button", { name: "在地图上点选起点" }).click();
     const pickHint = page.locator("#pickHint");
     await expect(pickHint).toBeVisible();
@@ -204,7 +219,7 @@ test.describe("桌面端：搜索与起终点选择", () => {
     await expect(page.getByRole("button", { name: "编辑终点" })).toContainText("南门");
     await expect(page.getByRole("region", { name: "路线摘要" })).toBeVisible();
 
-    await page.goto(`/?demo=0&f=L2&z=1.2&cx=0&cy=0&${NO_PROMPT}`);
+    await page.goto(`/?f=L2&z=1.2&cx=0&cy=0&${NO_PROMPT}`);
     await page.getByRole("button", { name: "在地图上点选终点" }).click();
     await expect(page.locator("#pickHint")).toHaveText("点击地图选择终点");
     const mapBox2 = await page.locator("#map").boundingBox();
@@ -331,7 +346,7 @@ test.describe("桌面端：楼层、取景与导航", () => {
 
 test.describe("桌面端：设置与偏好", () => {
   test("设置打开/关闭、指南针与教学楼电梯开关及 localStorage 持久化", async ({ page }) => {
-    await page.goto(`/?demo=0&compass=sim`);
+    await page.goto(`/?compass=sim`);
     const trigger = page.getByRole("button", { name: "打开设置" });
     const dialog = page.getByRole("dialog", { name: "设置" });
     await trigger.click();

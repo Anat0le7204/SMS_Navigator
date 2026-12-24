@@ -158,7 +158,7 @@ test.describe("指南针模拟与调试状态", () => {
       });
     };
 
-    await page.goto("/?demo=0");
+    await page.goto("/");
     await sendHeading();
     await page.getByRole("button", { name: "打开设置" }).click();
     const dialog = page.getByRole("dialog", { name: "设置" });

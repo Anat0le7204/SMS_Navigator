@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, watch } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from "vue";
 import { ChevronDown, ChevronUp, X } from "@lucide/vue";
 import BaseDialog from "./BaseDialog.vue";
 import type { SheetSnap } from "../bridge";
@@ -40,6 +40,47 @@ const layerEl = ref<HTMLDivElement | null>(null);
 const panelEl = ref<HTMLElement | null>(null);
 const layerHeight = ref(0);
 const savedFocus = ref<HTMLElement | null>(null);
+const viewportBox = reactive({
+  top: 0,
+  height: 0,
+  keyboardOpen: false
+});
+
+let viewportBaselineHeight = 0;
+let viewportBaselineWidth = 0;
+
+// ── 手机软键盘适配：以 visualViewport 将抽屉底边对齐到键盘上沿 ───────────
+function readViewportBox(): void {
+  const vv = window.visualViewport;
+  const width = Math.max(1, window.innerWidth || document.documentElement.clientWidth || 1);
+  const layoutHeight = Math.max(1, window.innerHeight || document.documentElement.clientHeight || 1);
+  if (width !== viewportBaselineWidth) {
+    viewportBaselineWidth = width;
+    viewportBaselineHeight = layoutHeight;
+  } else if (layoutHeight > viewportBaselineHeight) {
+    viewportBaselineHeight = layoutHeight;
+  }
+  const visibleHeight = Math.max(1, vv ? vv.height : layoutHeight);
+  const visibleTop = vv ? vv.offsetTop : 0;
+  // 以当前方向下的基准布局高度保持抽屉原有高度比例（兼容会同时压缩 innerHeight 的
+  // Android 软键盘与只压缩 visualViewport 的 iOS），再把底边平移到视觉视口底部（键盘上沿）。
+  const height = Math.max(viewportBaselineHeight, layoutHeight, visibleHeight);
+  const top = visibleTop + visibleHeight - height;
+  viewportBox.top = Math.round(top * 100) / 100;
+  viewportBox.height = Math.round(height * 100) / 100;
+  viewportBox.keyboardOpen = viewportBaselineHeight - visibleHeight > 80;
+}
+
+const layerStyle = computed(() => ({
+  top: `${viewportBox.top}px`,
+  height: `${viewportBox.height}px`
+}));
+
+function onViewportChange(): void {
+  readViewportBox();
+}
+
+readViewportBox();
 
 // ── 手机底部抽屉：Pointer Events 薄层拖拽 ─────────────────────
 
@@ -304,7 +345,21 @@ watch(isDesktop, (desktop) => {
   }
 });
 
+onMounted(() => {
+  const vv = window.visualViewport;
+  readViewportBox();
+  window.addEventListener("resize", onViewportChange);
+  window.addEventListener("orientationchange", onViewportChange);
+  vv?.addEventListener("resize", onViewportChange);
+  vv?.addEventListener("scroll", onViewportChange);
+});
+
 onBeforeUnmount(() => {
+  const vv = window.visualViewport;
+  window.removeEventListener("resize", onViewportChange);
+  window.removeEventListener("orientationchange", onViewportChange);
+  vv?.removeEventListener("resize", onViewportChange);
+  vv?.removeEventListener("scroll", onViewportChange);
   detachKeyListener();
   setModalBody(false);
   if (props.open) restoreFocus();
@@ -331,7 +386,13 @@ function onDialogOpenChange(open: boolean): void {
 
   <!-- 手机：共享底部抽屉，保留薄层 Pointer Events 拖拽 -->
   <Transition v-else name="sheet-fade">
-    <div v-if="props.open" ref="layerEl" class="sheet-layer">
+    <div
+      v-if="props.open"
+      ref="layerEl"
+      class="sheet-layer"
+      :class="{ 'is-keyboard-open': viewportBox.keyboardOpen }"
+      :style="layerStyle"
+    >
       <div class="sheet-backdrop" aria-hidden="true" @click="emit('close')"></div>
       <section
         ref="panelEl"

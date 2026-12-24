@@ -20,7 +20,7 @@ test.describe("最终视觉基线：桌面", () => {
   test.use({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
 
   test("桌面规划页、设置弹窗与导航", async ({ page }) => {
-    await page.goto(`/?${NO_PROMPT}`);
+    await page.goto(`/?start=南门&end=D202&${NO_PROMPT}`);
     const planner = page.getByRole("complementary", { name: "路线规划面板" });
     const summary = page.getByRole("region", { name: "路线摘要" });
     await expect(planner).toBeVisible();
@@ -59,7 +59,7 @@ test.describe("最终视觉基线：手机", () => {
   });
 
   test("手机首页、搜索推荐/建议、路线摘要/详情、导航与设置", async ({ page }) => {
-    await page.goto(`/?demo=0&${NO_PROMPT}`);
+    await page.goto(`/?${NO_PROMPT}`);
     const home = page.getByRole("region", { name: "开始规划路线" });
     await expect(home).toBeVisible();
     await expect(home.locator('img[alt="深圳中学校徽"]')).toBeVisible();

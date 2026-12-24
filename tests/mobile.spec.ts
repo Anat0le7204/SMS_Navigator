@@ -11,7 +11,7 @@ const NO_PROMPT = "compass=unsupported";
 
 test.describe("手机端：搜索与路线预览", () => {
   test("手机首页搜索、查看路线、预览摘要与展开/收起路线详情", async ({ page }) => {
-    await page.goto(`/?demo=0&${NO_PROMPT}`);
+    await page.goto(`/?${NO_PROMPT}`);
     const home = page.getByRole("region", { name: "开始规划路线" });
     await expect(home).toBeVisible();
     await expect(page.locator("#map")).toBeVisible();

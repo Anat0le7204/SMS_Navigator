@@ -11,7 +11,7 @@ test.describe("桌面端：Planner / Search 新表面", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
   test("全屏地图 + 左侧规划卡、快捷推荐、内联建议与视觉基线", async ({ page }) => {
-    await page.goto(`/?${NO_PROMPT}`);
+    await page.goto(`/?start=南门&end=D202&${NO_PROMPT}`);
     const planner = page.getByRole("complementary", { name: "路线规划面板" });
     await expect(planner).toBeVisible();
     await expect(page.locator("#map")).toBeVisible();
@@ -59,11 +59,13 @@ test.describe("手机端：Planner / Search 新表面", () => {
   });
 
   test("首页布局：无顶部搜索栏、楼层与设置同排、地图控件在下方、校徽与双栏起终点", async ({ page }) => {
-    await page.goto(`/?demo=0&${NO_PROMPT}`);
+    await page.goto(`/?${NO_PROMPT}`);
     const home = page.getByRole("region", { name: "开始规划路线" });
     await expect(home).toBeVisible();
     await expect(page.locator("#map")).toBeVisible();
     await expect(page.getByRole("combobox")).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "路线预览摘要" })).toHaveCount(0);
+    await expect(page.locator("#routeLayer .route-line")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /修改起点或终点/ })).toHaveCount(0);
 
     const settingsButton = page.getByRole("button", { name: "打开设置" });
@@ -101,7 +103,7 @@ test.describe("手机端：Planner / Search 新表面", () => {
   });
 
   test("搜索抽屉：默认展开不聚焦、折叠态仅由输入触发、上方建议浮层与选完一端恢复展开", async ({ page }) => {
-    await page.goto(`/?demo=0&${NO_PROMPT}`);
+    await page.goto(`/?${NO_PROMPT}`);
     const home = page.getByRole("region", { name: "开始规划路线" });
     await home.getByRole("button", { name: "终点：选择终点" }).click();
 
@@ -165,7 +167,7 @@ test.describe("手机端：Planner / Search 新表面", () => {
   });
 
   test("搜索建议浮层：无结果空态、示例 chips、清空消失与关闭按钮", async ({ page }) => {
-    await page.goto(`/?demo=0&${NO_PROMPT}`);
+    await page.goto(`/?${NO_PROMPT}`);
     const home = page.getByRole("region", { name: "开始规划路线" });
     await home.getByRole("button", { name: "起点：选择起点" }).click();
     const dialog = page.getByRole("dialog", { name: "规划路线" });
@@ -196,7 +198,7 @@ test.describe("手机端：Planner / Search 新表面", () => {
   });
 
   test("Esc 关闭恢复焦点、常用地点与抽屉内交换起终点", async ({ page }) => {
-    await page.goto(`/?demo=0&${NO_PROMPT}`);
+    await page.goto(`/?${NO_PROMPT}`);
     const home = page.getByRole("region", { name: "开始规划路线" });
     const startRow = home.getByRole("button", { name: "起点：选择起点" });
     await startRow.click();
@@ -223,7 +225,7 @@ test.describe("手机端：Planner / Search 新表面", () => {
   });
 
   test("地图点选入口与同起终点错误态及恢复", async ({ page }) => {
-    await page.goto(`/?demo=0&f=L2&z=1.2&cx=4045&cy=4158.8&${NO_PROMPT}`);
+    await page.goto(`/?f=L2&z=1.2&cx=4045&cy=4158.8&${NO_PROMPT}`);
     const home = page.getByRole("region", { name: "开始规划路线" });
     await home.getByRole("button", { name: "起点：选择起点" }).click();
     const dialog = page.getByRole("dialog", { name: "规划路线" });
@@ -242,7 +244,7 @@ test.describe("手机端：Planner / Search 新表面", () => {
     await expect(page.getByRole("combobox", { name: "搜索终点" })).toBeVisible();
     await expect(page.getByRole("combobox", { name: "搜索终点" })).not.toBeFocused();
 
-    await page.goto(`/?demo=0&${NO_PROMPT}`);
+    await page.goto(`/?${NO_PROMPT}`);
     const home2 = page.getByRole("region", { name: "开始规划路线" });
     await home2.getByRole("button", { name: "起点：选择起点" }).click();
     await page.getByRole("button", { name: "设为起点：南门", exact: true }).click();
@@ -266,5 +268,71 @@ test.describe("手机端：Planner / Search 新表面", () => {
     await expect(dialog2).toHaveCount(0);
     await expect(page.getByRole("alert")).toHaveCount(0);
     await expect(page.getByRole("region", { name: "路线预览摘要" })).toBeVisible();
+  });
+
+  test("软键盘弹出（visualViewport 缩小）时搜索抽屉与输入框上浮到键盘上方", async ({ page }) => {
+    await page.addInitScript(() => {
+      const viewport = new EventTarget();
+      let height = window.innerHeight;
+      let offsetTop = 0;
+      Object.defineProperties(viewport, {
+        width: { get: () => window.innerWidth },
+        height: { get: () => height },
+        offsetTop: { get: () => offsetTop },
+        offsetLeft: { get: () => 0 },
+        pageTop: { get: () => offsetTop },
+        pageLeft: { get: () => 0 },
+        scale: { get: () => 1 }
+      });
+      Object.defineProperty(window, "visualViewport", {
+        configurable: true,
+        get: () => viewport
+      });
+      (window as Window & { __setVirtualKeyboard?: (open: boolean) => void }).__setVirtualKeyboard = (open) => {
+        height = window.innerHeight - (open ? 336 : 0);
+        offsetTop = 0;
+        viewport.dispatchEvent(new Event("resize"));
+      };
+    });
+
+    await page.goto(`/?${NO_PROMPT}`);
+    const home = page.getByRole("region", { name: "开始规划路线" });
+    await home.getByRole("button", { name: "终点：选择终点" }).click();
+    const dialog = page.getByRole("dialog", { name: "规划路线" });
+    await expect(dialog).toBeVisible();
+    const input = page.getByRole("combobox", { name: "搜索终点" });
+    await input.click();
+    await input.fill("高一1班");
+    const overlay = page.getByRole("region", { name: /搜索建议/ });
+    await expect(overlay).toBeVisible();
+
+    await page.evaluate(() => {
+      (window as Window & { __setVirtualKeyboard?: (open: boolean) => void }).__setVirtualKeyboard?.(true);
+    });
+    const keyboardTop = await page.evaluate(() => window.visualViewport?.height ?? window.innerHeight);
+    expect(keyboardTop).toBe(844 - 336);
+
+    await expect
+      .poll(async () => {
+        const box = await dialog.boundingBox();
+        return box ? box.y >= 0 && box.y + box.height <= keyboardTop + 1 : false;
+      })
+      .toBe(true);
+
+    const [dialogBox, inputBox, overlayBox] = await Promise.all([
+      dialog.boundingBox(),
+      input.boundingBox(),
+      overlay.boundingBox()
+    ]);
+    expect(dialogBox).not.toBeNull();
+    expect(inputBox).not.toBeNull();
+    expect(overlayBox).not.toBeNull();
+    expect(dialogBox!.y).toBeGreaterThanOrEqual(0);
+    expect(dialogBox!.y + dialogBox!.height).toBeLessThanOrEqual(keyboardTop + 1);
+    expect(inputBox!.y).toBeGreaterThanOrEqual(0);
+    expect(inputBox!.y + inputBox!.height).toBeLessThanOrEqual(keyboardTop + 1);
+    expect(overlayBox!.y).toBeGreaterThanOrEqual(0);
+    expect(overlayBox!.y + overlayBox!.height).toBeLessThanOrEqual(inputBox!.y);
+    expect(overlayBox!.y + overlayBox!.height).toBeLessThanOrEqual(keyboardTop);
   });
 });

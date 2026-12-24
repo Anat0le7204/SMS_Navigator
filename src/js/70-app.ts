@@ -60,7 +60,7 @@ import type {
   SearchTarget,
   SheetSnap
 } from "../ui/bridge";
-import type { PickField, Poi, Point, Route, SearchPoi } from "./types";
+import type { PickField, Poi, Point, Route } from "./types";
 
 /* ---------------- 搜索 UI 状态（非响应式，显式同步到 bridge） ---------------- */
 const plannerUi: {
@@ -678,10 +678,6 @@ window.addEventListener("resize", () => {
 });
 
 /* ============================== 初始化 ============================== */
-function findPoi(name: string, floor?: string): SearchPoi | null {
-  return POIS.find((p) => p.n === name && (!floor || p.f === floor)) || null;
-}
-
 export function init(): void {
   state.useTeachingLift = loadTeachingLiftPref();
   syncTeachingLiftUi(state.useTeachingLift);
@@ -717,13 +713,7 @@ export function init(): void {
       fitFloor(qf);
     }
   }
-  const demo = params.get("demo");
-  const s = findPoi("南门", "L1");
-  const e = findPoi("D202", "L2");
-  if (demo !== "0" && s && e) {
-    state.start = s;
-    state.end = e;
-  }
+  // 首次进入不预填任何默认起终点；只有显式 URL 参数才按搜索词预填
   const ps = params.get("start"),
     pe = params.get("end");
   if (ps) {

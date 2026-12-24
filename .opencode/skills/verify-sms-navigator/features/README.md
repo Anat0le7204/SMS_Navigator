@@ -20,7 +20,7 @@ This directory is the maintained source for verifying the user-facing behavior o
   ```
 - Prefer ARIA roles and accessible names (`--role button --name "打开设置"`), falling back to `aria-label` / stable map-shell selectors only where the UI has no accessible name.
 - Every command takes `--run-dir "$RUN"`. Treat every command as literal; keep quoted Chinese labels and URL parameters unchanged.
-- Open with an explicit `--path` to set preconditions (`/?demo=0`, `/?start=南门&end=D202`, `/?nav=1`, `/?compass=sim&heading=90`). Use `compass=unsupported` for deterministic non-compass recipes.
+- Open with an explicit `--path` to set preconditions (`/?` opens with empty endpoints, `/?start=南门&end=D202`, `/?nav=1`, `/?compass=sim&heading=90`). Use `compass=unsupported` for deterministic non-compass recipes.
 - Wait for an observable condition with `wait --js` rather than a fixed sleep.
 - The app is a Vite-built Vue shell over imperative TypeScript map modules; component state is not global. Use DOM/ARIA text, URL parameters, localStorage and documented public hooks (`window.__navStatus()`, `window.__compassCheck`, `window.__compassSetHeading()`) only.
 - Complete each recipe by running `stop --run-dir "$RUN"` unless combining recipes in one instance intentionally.

@@ -40,6 +40,6 @@ Preconditions:
 - `window.__navStatus()` is the public status helper; the internal navigation state is not global.
 - On the last step, the next button is disabled and `完成导航` exits navigation; `window.__navStatus().navNext` still reports `完成`, and ArrowRight on the last step exits.
 - On mobile, `开始导航` lives in the bottom `路线预览摘要` card; navigation hides the bottom sheet/dock.
-- When `?nav=1` is used, provide `start` and `end` in the URL (or default demo route) so a route exists.
+- When `?nav=1` is used, provide `start` and `end` in the URL so a route exists (the default page has empty endpoints).
 - Pressing Escape while Settings is open closes Settings only, not navigation.
 - Use `compass=unsupported` for deterministic non-compass recipes; omit it only for compass tests.

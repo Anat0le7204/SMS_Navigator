@@ -36,7 +36,7 @@ Preconditions:
 ## Gotchas
 
 - The route-details drawer is a shared bottom sheet on phone widths (desktop maps it to a dialog); use `--width 390 --height 844 --mobile`.
-- The `查看路线` button exists only when a route is available (`?demo=0` with no endpoints has no summary card).
+- The `查看路线` button exists only when a route is available (the default empty page has no summary card).
 - Clicking a step intentionally closes the drawer; wait for the dialog to disappear before asserting map focus.
 - WeChat safe area depends on the `MicroMessenger` user agent (`body.wechat`); emulate it with `--user-agent "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 MicroMessenger/8.0.50"` and verify `document.body.classList.contains('wechat')`.
 - The mobile home card has no top search bar; endpoint editing starts from the bottom start/end rows or the route pill.
