@@ -38,7 +38,7 @@ Preconditions:
 ## Gotchas
 
 - Desktop search suggestions appear inline in the planner card; mobile search suggestions appear in a floating overlay above the fields inside the shared drawer.
-- On mobile, `规划路线` opens expanded without focusing the input. Clicking the input collapses the drawer and lifts it above the virtual keyboard via `visualViewport`; the suggestion overlay stays above the fields within the visible area. Selecting one endpoint expands the drawer again for the other endpoint.
+- On mobile, `规划路线` opens expanded without focusing the input. Clicking the input collapses the drawer and lifts it above the virtual keyboard via `visualViewport`, auto-fitting its height to the content so no gap remains between the input area and keyboard; the suggestion overlay stays above the fields within the visible area. Selecting one endpoint expands the drawer again for the other endpoint.
 - `compass=unsupported` avoids auto permission prompts in headless Chrome; omit it only when testing compass authorization.
 - `state` is private inside the TypeScript modules; assert through DOM/ARIA text, classes, URL parameters and documented public hooks only.
 - Desktop and mobile layouts differ: use the default desktop viewport for this recipe and the mobile recipe for phone layout.

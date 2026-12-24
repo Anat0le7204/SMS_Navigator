@@ -173,6 +173,13 @@ body.ui-modal-open {
   overflow-y: hidden;
 }
 
+/* 软键盘弹出时：面板按内容自适应高度并紧贴键盘上沿，去掉多余空白，内容过高时滚动 */
+.sheet-layer.is-keyboard-open .sheet-body {
+  flex: 0 1 auto;
+  overflow-y: auto;
+  padding-bottom: 8px;
+}
+
 /* 搜索建议浮层弹出并遮住抽屉头部时，隐藏被遮挡的头部按钮 / 拖拽条，避免不可见控件仍可聚焦 */
 .sheet-layer:has(.search-suggest-overlay) .sheet-grabber-btn,
 .sheet-layer:has(.search-suggest-overlay) .sheet-header-actions {

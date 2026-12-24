@@ -62,13 +62,14 @@ function readViewportBox(): void {
   }
   const visibleHeight = Math.max(1, vv ? vv.height : layoutHeight);
   const visibleTop = vv ? vv.offsetTop : 0;
-  // 以当前方向下的基准布局高度保持抽屉原有高度比例（兼容会同时压缩 innerHeight 的
-  // Android 软键盘与只压缩 visualViewport 的 iOS），再把底边平移到视觉视口底部（键盘上沿）。
-  const height = Math.max(viewportBaselineHeight, layoutHeight, visibleHeight);
-  const top = visibleTop + visibleHeight - height;
+  // 正常状态以当前方向下的基准布局高度保持抽屉比例；软键盘弹出时改用视觉视口高度，
+  // 并将抽屉底边贴到键盘上沿，面板按内容自适应高度，去掉键盘与输入框之间的空白。
+  const keyboardOpen = viewportBaselineHeight - visibleHeight > 80;
+  const height = keyboardOpen ? visibleHeight : Math.max(viewportBaselineHeight, layoutHeight, visibleHeight);
+  const top = keyboardOpen ? visibleTop : visibleTop + visibleHeight - height;
   viewportBox.top = Math.round(top * 100) / 100;
   viewportBox.height = Math.round(height * 100) / 100;
-  viewportBox.keyboardOpen = viewportBaselineHeight - visibleHeight > 80;
+  viewportBox.keyboardOpen = keyboardOpen;
 }
 
 const layerStyle = computed(() => ({
@@ -105,6 +106,9 @@ function measureLayer(): void {
 const ratioForSnap = computed(() => (props.snap === "expanded" ? props.expandedRatio : props.collapsedRatio));
 
 const panelStyle = computed(() => {
+  if (viewportBox.keyboardOpen) {
+    return { height: "auto" };
+  }
   if (drag.active) {
     return { height: `${drag.currentH}px` };
   }

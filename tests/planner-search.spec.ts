@@ -319,14 +319,16 @@ test.describe("手机端：Planner / Search 新表面", () => {
       })
       .toBe(true);
 
-    const [dialogBox, inputBox, overlayBox] = await Promise.all([
+    const [dialogBox, inputBox, overlayBox, hintBox] = await Promise.all([
       dialog.boundingBox(),
       input.boundingBox(),
-      overlay.boundingBox()
+      overlay.boundingBox(),
+      page.getByText(/点右侧图钉可在地图上点选/).boundingBox()
     ]);
     expect(dialogBox).not.toBeNull();
     expect(inputBox).not.toBeNull();
     expect(overlayBox).not.toBeNull();
+    expect(hintBox).not.toBeNull();
     expect(dialogBox!.y).toBeGreaterThanOrEqual(0);
     expect(dialogBox!.y + dialogBox!.height).toBeLessThanOrEqual(keyboardTop + 1);
     expect(inputBox!.y).toBeGreaterThanOrEqual(0);
@@ -334,5 +336,7 @@ test.describe("手机端：Planner / Search 新表面", () => {
     expect(overlayBox!.y).toBeGreaterThanOrEqual(0);
     expect(overlayBox!.y + overlayBox!.height).toBeLessThanOrEqual(inputBox!.y);
     expect(overlayBox!.y + overlayBox!.height).toBeLessThanOrEqual(keyboardTop);
+    // 面板底部紧跟内容（仅保留 8px 内边距），不再留下键盘到输入区的空白
+    expect(dialogBox!.y + dialogBox!.height - (hintBox!.y + hintBox!.height)).toBeLessThanOrEqual(16);
   });
 });

@@ -67,7 +67,7 @@ index.html                      根目录 Vite 入口页
 
 - **桌面**：`DesktopPlanner.vue` 渲染左侧悬浮规划卡片，包含 `SearchPanel`（桌面内联建议与快捷推荐）、`RouteSummaryContent`、`RouteSteps` 以及无路线时的电梯操作入口。
 - **手机**：`MobileTopBar.vue` 提供路线入口 pill 与设置按钮；`.bottom-dock` 按状态渲染 `MobileHomeCard`、`RoutePreviewCard` 或 `RouteErrorCard`。
-- 手机搜索抽屉与路线详情抽屉都由 `AdaptiveSheet.vue` 渲染。搜索抽屉默认展开、不自动聚焦输入框；点击输入框时折叠，`SearchPanel` 通过 Teleport 把建议浮层挂到 `.sheet-layer` 并锚定到输入框上方。`AdaptiveSheet` 监听 `visualViewport`，软键盘弹出时将抽屉底边抬到键盘上沿（保持抽屉原有高度比例）并立即取消高度过渡，建议浮层按可用空间限高。路线详情抽屉支持折叠 / 展开与拖拽，点击步骤后收起并聚焦地图路段。
+- 手机搜索抽屉与路线详情抽屉都由 `AdaptiveSheet.vue` 渲染。搜索抽屉默认展开、不自动聚焦输入框；点击输入框时折叠，`SearchPanel` 通过 Teleport 把建议浮层挂到 `.sheet-layer` 并锚定到输入框上方。`AdaptiveSheet` 监听 `visualViewport`，软键盘弹出时将抽屉底边贴到键盘上沿并改为按内容自适应高度（去掉键盘与输入区之间的空白）、取消高度过渡，建议浮层按可用空间限高；非键盘状态仍保持原有折叠 / 展开比例。路线详情抽屉支持折叠 / 展开与拖拽，点击步骤后收起并聚焦地图路段。
 - 首次进入页面时起点 / 终点为空，不预填默认路线；只有搜索、地图点选或显式 `?start` / `?end` 参数才会设置端点并算路。
 
 ### NavigationSurface
