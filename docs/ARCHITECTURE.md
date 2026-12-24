@@ -76,11 +76,11 @@ index.html                      根目录 Vite 入口页
 
 ### SettingsSurface 与 SettingsPanel
 
-设置由 `AdaptiveSheet.vue` 统一承载：桌面映射为 Reka UI Dialog，手机为共享底部抽屉。`SettingsPanel.vue` 使用 Reka UI `SwitchRoot`（陀螺仪方向）与 Vant `Switch`（教学楼电梯），并展示距离 / 时间说明、反馈与项目仓库链接。状态文字、禁用态、`aria-*`、焦点陷阱、焦点恢复和 `Esc` 关闭由组件与 bridge 状态共同保证。
+设置由 `AdaptiveSheet.vue` 统一承载：桌面映射为 Reka UI Dialog，手机为共享底部抽屉。手机设置抽屉隐藏右上角多余的折叠按钮，仅通过顶部灰色拖拽条点击 / 拖动切换折叠与展开，右上角保留关闭按钮。`SettingsPanel.vue` 使用 Reka UI `SwitchRoot`（陀螺仪方向）与 Vant `Switch`（教学楼电梯），并展示距离 / 时间说明、反馈与项目仓库链接。状态文字、禁用态、`aria-*`、焦点陷阱、焦点恢复和 `Esc` 关闭由组件与 bridge 状态共同保证。
 
 ## 4. 共享组件与视觉令牌
 
-- `src/ui/components/AdaptiveSheet.vue`：手机底部抽屉（Pointer Events 拖拽、速度 / 距离吸附、折叠 / 展开、遮罩、`Esc`、Tab 焦点陷阱与焦点恢复，背景滚动锁；监听 `visualViewport` 在软键盘弹出时上浮到键盘上方）与桌面 `BaseDialog` 的适配层。
+- `src/ui/components/AdaptiveSheet.vue`：手机底部抽屉（Pointer Events 拖拽、速度 / 距离吸附、折叠 / 展开、遮罩、`Esc`、Tab 焦点陷阱与焦点恢复，背景滚动锁；监听 `visualViewport` 在软键盘弹出时上浮并收紧到键盘上沿；可按表面隐藏右上角折叠按钮，仅保留顶部拖拽条切换）与桌面 `BaseDialog` 的适配层。
 - `src/ui/components/BaseDialog.vue`：Reka UI Dialog 的共享桌面弹窗外壳（标题 / 描述 / 关闭按钮 / 焦点入口）。
 - 路线相关组件：`RouteSummaryContent`、`RoutePreviewCard`、`RouteDetails`、`RouteSteps`、`RouteErrorCard`、`RouteThumb`，步骤图标与类型标签由 `routeStepVisuals.ts` 统一推导。
 - 视觉令牌：`src/styles/theme.css` 使用 Tailwind CSS 4 的 `@theme` 定义品牌青、路线蓝、起终点绿 / 红、画布 / 表面 / 文字 / 线条 / 危险 / 警告 / 遮罩语义色、阴影、字号、圆角与间距；`ui.css` 把 Vant 主色映射为品牌青。Vue 表面样式与组件只能引用语义令牌（或 `color-mix()` 组合），不得硬编码颜色；`npm run check:tokens` 强制检查，地图渲染调色板（`map.css`）与令牌定义（`theme.css`）是唯一例外。

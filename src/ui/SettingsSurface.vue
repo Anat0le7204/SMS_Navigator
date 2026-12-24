@@ -15,6 +15,7 @@ function onSnap(snap: SheetSnap): void {
     description="导航偏好、距离说明与帮助"
     :snap="uiState.settingsSnap"
     :collapsible="true"
+    :show-snap-button="false"
     :collapsed-ratio="0.62"
     :expanded-ratio="0.93"
     close-label="关闭设置"

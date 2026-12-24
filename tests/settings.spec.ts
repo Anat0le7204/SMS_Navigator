@@ -86,20 +86,20 @@ test.describe("手机端：设置抽屉表面", () => {
       animations: "disabled"
     });
 
-    await dialog.getByRole("button", { name: "折叠面板", exact: true }).click();
-    await expect(dialog.getByRole("button", { name: "展开面板", exact: true })).toHaveAttribute(
-      "aria-expanded",
-      "false"
-    );
-    await page.waitForTimeout(380);
-    await dialog.getByRole("button", { name: "展开面板", exact: true }).click();
-    await expect(dialog.getByRole("button", { name: "折叠面板", exact: true })).toHaveAttribute(
-      "aria-expanded",
-      "true"
-    );
-    await page.waitForTimeout(380);
+    await expect(dialog.getByRole("button", { name: "关闭设置" })).toBeVisible();
+    // 设置抽屉不显示右上角折叠按钮，仅通过顶部拖拽条收起 / 展开
+    await expect(dialog.getByRole("button", { name: /^(折叠面板|展开面板)$/ })).toHaveCount(0);
 
     const expandedGrabber = dialog.getByRole("button", { name: "折叠面板，可向下拖动" });
+    await expect(expandedGrabber).toHaveAttribute("aria-expanded", "true");
+    await expandedGrabber.click();
+    const collapsedToggle = dialog.getByRole("button", { name: "展开面板，可向上拖动" });
+    await expect(collapsedToggle).toHaveAttribute("aria-expanded", "false");
+    await page.waitForTimeout(380);
+    await collapsedToggle.click();
+    await expect(dialog.getByRole("button", { name: "折叠面板，可向下拖动" })).toHaveAttribute("aria-expanded", "true");
+    await page.waitForTimeout(380);
+
     const expandedBox = await expandedGrabber.boundingBox();
     expect(expandedBox).not.toBeNull();
     const ex = expandedBox!.x + expandedBox!.width / 2;

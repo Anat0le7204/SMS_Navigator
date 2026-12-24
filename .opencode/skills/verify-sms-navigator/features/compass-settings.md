@@ -5,6 +5,7 @@ Settings is rendered by Vue as a shared bottom drawer on phones and a Reka UI Di
 ## Sub-features
 
 - `settings-open-close` — `打开设置` opens the shared settings surface; close button, backdrop click and Escape close it and restore focus.
+- `settings-sheet-grabber` — on phones the settings drawer collapses / expands via the top grey grabber bar (tap or drag); there is no extra collapse button in the header, which keeps only the close button.
 - `compass-settings-state` — the settings row shows `陀螺仪方向` and a status label reflecting checking / prompt / supported / denied / unsupported / on / off.
 - `compass-sim` — `?compass=sim&heading=90` shows the enabled state; in navigation the map's `#world` transform contains `rotate(-90)` while labels remain upright.
 - `compass-check` — `?compass=check` runs the compass self-check, writes `window.__compassCheck` and sets the document title to `COMPASS CHECK PASS <passed>/<total>`.

@@ -72,7 +72,7 @@ BASE_URL=http://127.0.0.1:4180/ npm run test:e2e
 | `mobile.spec.ts` | 手机首页底部起终点卡片与搜索抽屉、路线预览摘要、详情展开 / 收起 / 拖拽、步骤点击、交换 / 顶部改点、移动导航与退出回新摘要 |
 | `mobile-preview.spec.ts` | 手机端路线摘要真实数据与概览标签、顶部 pill / 搜索抽屉交换与改点、共享路线详情抽屉折叠 / 展开、步骤聚焦与楼层切换、`?nav=1` 返回摘要、微信 UA 安全区与 375×667 矮屏布局，以及 `artifacts/mobile-preview/` 截图 |
 | `planner-search.spec.ts` | DesktopPlanner / SearchPanel：桌面内联建议与快捷推荐、手机首页布局（无顶部搜索栏、楼层与设置同排）、搜索抽屉折叠规则、上方建议浮层、软键盘弹出时抽屉与输入框上浮到键盘上方且无多余空白、选完一端恢复展开、Esc 焦点恢复、常用地点 / 交换、地图点选与错误态，以及 `artifacts/planner-search/` 截图 |
-| `settings.spec.ts` | Settings 桌面 Reka Dialog / 手机共享底部抽屉：内容、开关状态映射、焦点陷阱与恢复、Esc、遮罩、展开 / 折叠、Pointer Events 拖拽与视觉截图 |
+| `settings.spec.ts` | Settings 桌面 Reka Dialog / 手机共享底部抽屉：内容、开关状态映射、焦点陷阱与恢复、Esc、遮罩、顶部拖拽条点击折叠 / 展开（无右上角折叠按钮）、Pointer Events 拖拽与视觉截图 |
 | `compass.spec.ts` | `?compass=sim/denied/unsupported/prompt/check` 指南针状态、导航旋转与文字正立、`szzx.compass` 偏好读写 |
 | `navigation.spec.ts` | Navigation 表面（桌面 / 手机 / 375×667 矮屏）：指令条、真实路段缩略图、剩余距离 / 时间、进度条、上一步 / 下一步 / 完成、方向键与 Esc、`?nav=1`、退出回摘要、设置入口与 Esc、指南针模拟旋转文字正立、界面控件检查，以及 `artifacts/navigation/` 截图 |
 | `visual-baseline.spec.ts` | 最终统一视觉基线：桌面规划 / 设置 / 导航，手机首页 / 搜索推荐 / 搜索建议 / 路线摘要 / 路线详情折叠展开 / 导航 / 设置（输出到 `artifacts/visual-baseline/`，无像素 diff） |

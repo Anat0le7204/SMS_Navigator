@@ -15,13 +15,15 @@ const props = withDefaults(
     collapsedRatio?: number;
     expandedRatio?: number;
     closeLabel?: string;
+    showSnapButton?: boolean;
   }>(),
   {
     description: "",
     collapsible: true,
     collapsedRatio: 0.56,
     expandedRatio: 0.92,
-    closeLabel: "关闭弹窗"
+    closeLabel: "关闭弹窗",
+    showSnapButton: true
   }
 );
 
@@ -434,7 +436,7 @@ function onDialogOpenChange(open: boolean): void {
           </div>
           <div class="sheet-header-actions">
             <button
-              v-if="props.collapsible"
+              v-if="props.collapsible && props.showSnapButton"
               type="button"
               class="sheet-icon-btn"
               :aria-label="props.snap === 'expanded' ? '折叠面板' : '展开面板'"
